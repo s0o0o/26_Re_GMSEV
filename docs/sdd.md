@@ -112,6 +112,8 @@
 - [세션 종료·재접속과 월드 이벤트](specs/session-world-lifecycle.md): 첫 사후 적용 사례. 구현된 동작과 미검증 네트워크 수명 경계를 분리한다.
 # 최종 의뢰 사용성 경계
 
+[#87 채팅 기본 숨김·프로필](specs/chat-hidden-profile-type.md): 명시적 열기, 숨김 수신·입력 경계, 본인/적 값 크기와 왼쪽 앵커.
+
 [#86 투명 지역명·버튼](specs/transparent-region-buttons.md): 테두리 포함 원본 크롭/알파, 동일 물리 글자 크기, draw·hit 공통 사각형.
 
 [#85 한글화·원본 지역명·프로필](specs/korean-ui-profile.md): 커마 문구와 노출 정보 정리, 제공 지역명 스프라이트, 프로필 값 슬롯 정렬.

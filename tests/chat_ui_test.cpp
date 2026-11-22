@@ -14,10 +14,13 @@ int main(){
     for(const auto& row:ChatPanel::wrap(sf::String(std::string(NAME_SIZE-1,'W'))+L": "+sf::String(std::string(119,'W')))) {sf::Text longest(row,gameFont(),15);ChatPanel::placeLine(longest,lineSlot);auto ink=longest.getGlobalBounds();assert(ink.left>=25 && ink.left+ink.width<=365 && ink.top>=29 && ink.top+ink.height<=47);}
     auto key=[&](sf::Keyboard::Key k,bool release=false){sf::Event e{};e.type=release?sf::Event::KeyReleased:sf::Event::KeyPressed;e.key.code=k;return handleChatInput(e,{-1,-1});};
     auto text=[&](sf::Uint32 cp){sf::Event e{};e.type=sf::Event::TextEntered;e.text.unicode=cp;return handleChatInput(e,{-1,-1});};
-    chatPanel().reset();chatPanel().place(1,true);assert(key(sf::Keyboard::Tab) && isChatMode);key(sf::Keyboard::Tab);assert(isChatMode);key(sf::Keyboard::Tab,true);
+    chatPanel().reset();chatPanel().place(1,true);assert(!chatPanel().visible);
+    sf::Event hiddenClick{};hiddenClick.type=sf::Event::MouseButtonReleased;hiddenClick.mouseButton.button=sf::Mouse::Left;assert(!handleChatInput(hiddenClick,{30,chatPanel().bounds().top+10}));assert(!chatPanel().visible);
+    sf::RenderTexture hidden;assert(hidden.create(900,800));hidden.clear(sf::Color::Magenta);chatPanel().receive("Ham","hidden");chatPanel().draw(hidden,gameFont(),true);hidden.display();auto hiddenImage=hidden.getTexture().copyToImage();for(unsigned y=0;y<800;++y)for(unsigned x=0;x<900;++x)assert(hiddenImage.getPixel(x,y)==sf::Color::Magenta);assert(!chatPanel().visible);chatPanel().reset();
+    assert(key(sf::Keyboard::Tab) && isChatMode && chatPanel().visible);key(sf::Keyboard::Tab);assert(isChatMode);key(sf::Keyboard::Tab,true);
     text(0xac00);text(0xb098);text(8);assert(chatPanel().draft()==u8"가");
     for(int i=0;i<50;++i)text(0xac00);assert(chatPanel().draft().size()==117);text(8);assert(chatPanel().draft().size()==114);
-    key(sf::Keyboard::Escape);assert(!isChatMode && chatPanel().draft().empty());
+    key(sf::Keyboard::Escape);assert(!isChatMode && !chatPanel().visible && chatPanel().draft().empty());
     sf::TcpListener listener;assert(listener.listen(0,sf::IpAddress::LocalHost)==sf::Socket::Done);assert(s_socket.connect(sf::IpAddress::LocalHost,listener.getLocalPort())==sf::Socket::Done);
     sf::TcpSocket peer;assert(listener.accept(peer)==sf::Socket::Done);s_socket.setBlocking(false);
     key(sf::Keyboard::Tab);key(sf::Keyboard::Tab,true);for(auto cp:sf::String(L"안녕"))text(cp);key(sf::Keyboard::Enter);assert(!isChatMode);key(sf::Keyboard::Enter,true);
@@ -38,7 +41,7 @@ int main(){
         assert(chatBounds.top>0 && chatBounds.top+chatBounds.height<=(shown ? profile_layout::selfTop()-11.9f : 785.f));
         for(int i=0;i<nearMonCnt;++i) {
             const auto card=profile_layout::monsterSlot(i);
-            assert(card.left==15.f && card.top==24.f+66.f*i && !card.intersects(chatBounds));
+            assert(card.left==15.f && card.top==24.f+76.f*i && !card.intersects(chatBounds));
         }
         sf::RenderTexture out;assert(out.create(size.x,size.y));out.clear({32,24,24});auto fit=display_layout::fit(size.x,size.y);sf::View view({0,0,900,800});view.setViewport({fit.left/size.x,fit.top/size.y,fit.width/size.x,fit.height/size.y});out.setView(view);
         clubhouseRenderer().draw(out,world_regions::Id::Clubhouse,0,0);drawProfileHud(out);chatPanel().draw(out,gameFont(),true);out.display();
@@ -50,12 +53,12 @@ int main(){
         if(integrated){explorationGuide.select(fieldDiscovery);drawExplorationGuidance(out,gameFont(),explorationGuide,avatar.position);townDialoguePanel().drawPrompt(out,gameFont(),100);}
         out.display();assert(out.getTexture().copyToImage().saveToFile((root/("build/tests/chat-state-"+name+".png")).string()));
     };
-    nearMonCnt=0;ChatPanel history;history.place(0,true);std::string longKorean;for(int i=0;i<2;++i)longKorean+=u8"꽃길에서 친구들과 함께 산책해요 ";assert(chat_rules::valid(longKorean));
+    nearMonCnt=0;ChatPanel history;history.visible=true;history.place(0,true);std::string longKorean;for(int i=0;i<2;++i)longKorean+=u8"꽃길에서 친구들과 함께 산책해요 ";assert(chat_rules::valid(longKorean));
     auto captureHistory=[&](const char* state){for(auto size:{sf::Vector2u{900,800},sf::Vector2u{1280,720},sf::Vector2u{800,900}})capture(std::string(state)+"-"+std::to_string(size.x)+"x"+std::to_string(size.y),history,true,false,size);};
     for(int i=0;i<12;++i)history.receive("Ham"+std::to_string(i),longKorean);captureHistory("long-latest");
     history.scroll(8);const auto stable=history.rows()[history.rows().size()-history.offset()-5];history.receive(L"친구",longKorean);assert(history.rows()[history.rows().size()-history.offset()-5]==stable && history.unread()==1);captureHistory("long-scrolled");
     sf::Event recent{};recent.type=sf::Event::MouseButtonReleased;recent.mouseButton.button=sf::Mouse::Left;history.handle(recent,{300,history.bounds().top+10},false,true,0,[](const auto&){return true;});assert(!history.offset() && !history.unread());captureHistory("long-returned");
-    ChatPanel states;states.place(1,true);nearMonCnt=0;
+    ChatPanel states;states.visible=true;states.place(1,true);nearMonCnt=0;
     auto feed=[&](sf::Keyboard::Key k,std::uint64_t now,bool sent=true){sf::Event e{};e.type=sf::Event::KeyPressed;e.key.code=k;states.handle(e,{-1,-1},false,true,now,[&](const auto&){return sent;});e.type=sf::Event::KeyReleased;states.handle(e,{-1,-1},false,true,now,[](const auto&){return true;});};
     auto type=[&](sf::Uint32 cp){sf::Event e{};e.type=sf::Event::TextEntered;e.text.unicode=cp;states.handle(e,{-1,-1},false,true,1000,[](const auto&){return true;});};
     capture("empty",states,true);capture("offline",states,false);
@@ -68,6 +71,6 @@ int main(){
     states.reset();states.place(0,false);nearMonCnt=5;for(int i=0;i<5;++i){nearMonsters[i].monType=1;monIdText[i].setString(std::to_string(10000+i));monHpText[i].setString("32767");}states.place(.02f,true);capture("moving",states,true);
     nearMonCnt=0;avatar.get_sprite().setTextureRect({48,0,48,48});received.id=7;strcpy_s(received.message,u8"산책 다녀올게!");ProcessPacket(reinterpret_cast<char*>(&received));assert(chatPanel().lines().back().find(L"Ham")!=sf::String::InvalidPos);
     sf::RenderTexture bubble;assert(bubble.create(900,800));bubble.clear();clubhouseRenderer().draw(bubble,avatar.position.region,g_left_x,g_top_y);avatar.draw(&bubble);drawProfileHud(bubble);chatPanel().draw(bubble,gameFont(),true);bubble.display();auto bubbleImage=bubble.getTexture().copyToImage();assert(bubbleImage.getPixel(100,100)!=sf::Color::Black);assert(bubbleImage.saveToFile((root/"build/tests/chat-state-bubble.png").string()));
-    gameConnectionLost();assert(!isChatMode && chatPanel().lines().empty());
+    gameConnectionLost();assert(!isChatMode && !chatPanel().visible && chatPanel().lines().empty());
     std::puts("Chat UTF8/input/TCP/unknown sender/bounded history/profile motion/3 sizes/disconnect PASS");
 }
