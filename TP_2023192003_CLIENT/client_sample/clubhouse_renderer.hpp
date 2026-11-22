@@ -7,10 +7,13 @@
 class ClubhouseRenderer {
     sf::Texture texture_;
     sf::Texture outdoor_;
+    sf::Texture regionNames_;
     FieldRenderer field_;
 public:
     const FieldRenderer& fieldRenderer() const { return field_; }
     bool load(const std::string& path) {
+        if(!regionNames_.loadFromFile("assets/maps/region-names-source.png")) return false;
+        regionNames_.setSmooth(false);
         sf::Image source;
         if (!source.loadFromFile(path) || source.getSize().x < 865 || source.getSize().y < 597) return false;
         source.createMaskFromColor(source.getPixel(0,0));
@@ -49,15 +52,10 @@ public:
         draw(target,position.region,position.x,position.y);
     }
     void drawLabel(sf::RenderTarget& target,const sf::Font& font,world_regions::Id region) const {
-        sf::RectangleShape label({310,38}); label.setPosition(295,12);
-        label.setFillColor({255,248,228,235}); label.setOutlineColor({130,86,54}); label.setOutlineThickness(2);
-        target.draw(label);
-        PixelText text(region==world_regions::Id::SunnyPeak ? L"Sunny Peak / \uC57C\uC678" : L"Club House / \uD074\uB7FD\uD558\uC6B0\uC2A4",font,20);
-        text.setFillColor({72,46,37}); centerText(text,label.getGlobalBounds()); target.draw(text);
-        PixelText hint(L"\uAE08\uC0C9 \uBC1C\uD310\uC744 \uBC1F\uC73C\uBA74 \uC9C0\uC5ED \uC774\uB3D9",font,16);
-        hint.setFillColor({72,46,37});
-        sf::RectangleShape help({330,28}); help.setPosition(285,58); help.setFillColor({255,248,228,220});
-        target.draw(help); centerText(hint,help.getGlobalBounds()); target.draw(hint);
+        (void)font;
+        const sf::IntRect crop=region==world_regions::Id::SunnyPeak ? sf::IntRect(199,173,74,13) : sf::IntRect(199,219,72,12);
+        sf::Sprite label(regionNames_,crop); label.setScale(3,3);
+        label.setPosition(450.f-crop.width*1.5f,12.f); target.draw(label);
     }
     void drawLabel(sf::RenderTarget& target,const sf::Font& font,int legacyPlayerX) const {
         drawLabel(target,font,world_regions::decode(legacyPlayerX,0).region);

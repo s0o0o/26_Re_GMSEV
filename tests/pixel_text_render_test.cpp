@@ -20,6 +20,11 @@ int main(){const auto root=std::filesystem::current_path();sf::Font font;assert(
         }
         for(auto head:{sf::FloatRect{440.5f,220.5f,50,50},sf::FloatRect{120.25f,320.75f,52,52}}){PixelText name("Monster",font,30);leftText(name,npcNameArea(head));const auto ink=name.raster(out).getGlobalBounds();const auto expected=out.mapCoordsToPixel({head.left,head.top});assert(std::abs(ink.left-expected.x)<=1 && ink.top+ink.height<=expected.y-1);++checks;}
         PixelText profile(L"Ham 20 / 80",font,30);profile.setFillColor({72,46,37});centerText(profile,{40,744,180,31});const auto scaled=profile.raster(out,profile_layout::selfStates());assert(scaled.getScale()==sf::Vector2f(1,1));out.draw(profile,profile_layout::selfStates());++checks;
+        for(auto slot:{profile_layout::nameSlot(),profile_layout::seedSlot(),profile_layout::levelSlot(),profile_layout::hpSlot(),profile_layout::expSlot()}){
+            PixelText value("99999",font,18);centerText(value,slot);const auto r=value.raster(out,profile_layout::selfStates());const auto ink=r.getGlobalBounds();
+            const auto parent=profile_layout::selfStates().transform;const auto a=out.mapCoordsToPixel(parent.transformPoint({slot.left,slot.top}));const auto b=out.mapCoordsToPixel(parent.transformPoint({slot.left+slot.width,slot.top+slot.height}));
+            assert(ink.left>=a.x-1 && ink.top>=a.y-1 && ink.left+ink.width<=b.x+1 && ink.top+ink.height<=b.y+1);assert(std::abs(ink.left+ink.width/2.f-(a.x+b.x)/2.f)<=1);++checks;
+        }
         out.display();assert(out.getTexture().copyToImage().saveToFile((root/("build/tests/pixel-text-roles-"+std::to_string(size.x)+"x"+std::to_string(size.y)+".png")).string()));
     }
     // Same native-size word must be pixel-identical despite old arbitrary sizes.

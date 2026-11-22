@@ -668,7 +668,7 @@ void ProcessPacket(char* ptr)
 	case S2C_P_LOGIN_FAIL:
 	{
 		cout << " 로그인 실패 " << endl;
-		failLogin("Login rejected. Retry or go back to edit your ID.");
+		failLogin(toUtf8(sf::String(L"\uC811\uC18D\uC774 \uAC70\uC808\uB410\uC5B4\uC694. \uACC4\uC815\uC744 \uD655\uC778\uD558\uACE0 \uB2E4\uC2DC \uC2DC\uB3C4\uD574 \uC8FC\uC138\uC694.")).c_str());
 		break;
 	}
     case S2C_P_ATTACK_FEEDBACK: {
@@ -784,7 +784,7 @@ void process_data(char* net_buf, size_t io_byte)
 			in_packet_size = static_cast<std::uint8_t>(ptr[0]);
 			if (in_packet_size < PACKET_HEADER_SIZE || in_packet_size > BUF_SIZE) {
 				std::cerr << "Invalid packet size: " << in_packet_size << std::endl;
-                if (loginFlow.stage() == GAMESTATE::ConnectingScreen) failLogin("Invalid server packet. Rebuild server and client together.");
+                if (loginFlow.stage() == GAMESTATE::ConnectingScreen) failLogin(toUtf8(sf::String(L"\uC11C\uBC84 \uC751\uB2F5\uC774 \uC62C\uBC14\uB974\uC9C0 \uC54A\uC544\uC694. \uD504\uB85C\uADF8\uB7A8 \uBC84\uC804\uC744 \uD655\uC778\uD574 \uC8FC\uC138\uC694.")).c_str());
 				s_socket.disconnect();
 				in_packet_size = 0;
 				saved_packet_size = 0;
@@ -795,7 +795,7 @@ void process_data(char* net_buf, size_t io_byte)
 			memcpy(packet_buffer + saved_packet_size, ptr, in_packet_size - saved_packet_size);
 			if (!is_valid_server_packet(reinterpret_cast<const std::uint8_t*>(packet_buffer), in_packet_size)) {
 				std::cerr << "Invalid server packet" << std::endl;
-                if (loginFlow.stage() == GAMESTATE::ConnectingScreen) failLogin("Server protocol mismatch. Rebuild server and client together.");
+                if (loginFlow.stage() == GAMESTATE::ConnectingScreen) failLogin(toUtf8(sf::String(L"\uC11C\uBC84\uC640 \uAC8C\uC784 \uBC84\uC804\uC774 \uB2EC\uB77C\uC694. \uBC84\uC804\uC744 \uD655\uC778\uD574 \uC8FC\uC138\uC694.")).c_str());
 				s_socket.disconnect();
 				in_packet_size = 0;
 				saved_packet_size = 0;
@@ -817,32 +817,15 @@ void process_data(char* net_buf, size_t io_byte)
 }
 
 void profileFontInit() {
-	nameText.setFont(gameFont());
-	nameText.setFillColor(sf::Color::Black);
-	nameText.setStyle(sf::Text::Regular);
-	profile_layout::placeName(nameText);
-
-	seedNumText.setFont(gameFont());
-	seedNumText.setFillColor(sf::Color::Black);
-	seedNumText.setStyle(sf::Text::Regular);
-	seedNumText.setPosition(0 + 250 + 210, WINDOW_HEIGHT - profileHeight - 7);
-
-	levelText.setFont(gameFont());
-	levelText.setFillColor(sf::Color::Black);
-	levelText.setStyle(sf::Text::Regular);
-	levelText.setPosition(0 + 250, WINDOW_HEIGHT - profileHeight + 25);
-
-	hpText.setFont(gameFont());
-	hpText.setFillColor(sf::Color::Black);
-	hpText.setStyle(sf::Text::Regular);
-	hpText.setPosition(0 + 250, WINDOW_HEIGHT - profileHeight + 57);
-
-	maxHpText.setFont(gameFont());
-	maxHpText.setFillColor(sf::Color::Black);
-	maxHpText.setStyle(sf::Text::Regular);
-	maxHpText.setPosition(0 + 250 + 40, WINDOW_HEIGHT - profileHeight + 57);
+    nameText.setString(fromUtf8(avatar.name));
+    seedNumText.setString(std::to_string(avatar._seedNum));
+    levelText.setString(std::to_string(avatar._level));
+    hpText.setString(std::to_string(avatar._hp)+" / "+std::to_string(avatar._maxHp));
+    maxHpText.setString(std::to_string(avatar._exp));
+    PixelText* texts[]={&nameText,&seedNumText,&levelText,&hpText,&maxHpText};
+    const sf::FloatRect slots[]={profile_layout::nameSlot(),profile_layout::seedSlot(),profile_layout::levelSlot(),profile_layout::hpSlot(),profile_layout::expSlot()};
+    for(int i=0;i<5;++i){texts[i]->setFont(gameFont());texts[i]->setFillColor(sf::Color::Black);texts[i]->setStyle(sf::Text::Regular);texts[i]->setCharacterSize(18);centerText(*texts[i],slots[i]);}
 }
-
 void initStartScreenInit() {
 	startMainTx = new sf::Texture;
 	startMainTx->loadFromFile("main.png");
@@ -1070,8 +1053,8 @@ void drawStartScreen(sf::RenderTarget& window, const sf::String& nickname) {
     prompt.setFillColor(sf::Color::Black);
     prompt.setPosition(150, 563);
     prompt.setString(choosingNickname ?
-        "Nickname (1-12 chars) / Enter: customize / Esc: account ID" :
-        "Account ID (digits) - Enter to choose nickname");
+        L"\uB2C9\uB124\uC784\uC744 \uC785\uB825\uD558\uACE0 \uC5D4\uD130\uB97C \uB20C\uB7EC \uC8FC\uC138\uC694" :
+        L"\uACC4\uC815 \uBC88\uD638\uB97C \uC785\uB825\uD558\uACE0 \uC5D4\uD130\uB97C \uB20C\uB7EC \uC8FC\uC138\uC694");
     centerText(prompt,{125,550,650,45});
     window.draw(prompt);
 }
@@ -1101,22 +1084,18 @@ void drawCustomizationScreen(sf::RenderTarget& window) {
         return;
     }
     hamsterCustomizer().draw(window, gameFont());
-    PixelText identity(sf::String("ID " + std::to_string(id_input) + " / ") + inputNickname, gameFont(), 22);
-    identity.setFillColor(sf::Color::White);
-    centerText(identity,{160,563,580,40});
-    window.draw(identity);
     const bool connecting = loginFlow.stage() == GAMESTATE::ConnectingScreen;
     for (int i=0;i<2;++i) {
         sf::RectangleShape button({230,52});
         button.setPosition(i == 0 ? 190.f : 480.f,610);
         button.setFillColor(connecting ? sf::Color(140,140,140) : (i == 0 ? sf::Color(255,248,228) : sf::Color(237,193,107)));
         window.draw(button);
-        PixelText text(i == 0 ? "Back (Esc)" : (connecting ? "Connecting..." : "Connect (Enter)"),gameFont(),22);
+        PixelText text(i == 0 ? L"닫기" : (connecting ? L"연결 중" : L"커스터마이징 완료"),gameFont(),22);
         text.setFillColor(sf::Color(72,46,37));
         centerText(text,button.getGlobalBounds());
         window.draw(text);
     }
-    PixelText status(loginStatus,gameFont(),19);
+    PixelText status(fromUtf8(loginStatus.c_str()),gameFont(),19);
     status.setFillColor(sf::Color::White);
     centerText(status,{160,680,580,48});
     window.draw(status);
@@ -1130,7 +1109,7 @@ void beginLoginConnection(unsigned short port = GAME_PORT) {
     s_socket.setBlocking(true);
     const auto status = s_socket.connect("127.0.0.1", port, sf::seconds(2));
     s_socket.setBlocking(false);
-    if (status != sf::Socket::Done) { failLogin("Cannot connect to server. Check server and retry."); return; }
+    if (status != sf::Socket::Done) { failLogin(toUtf8(sf::String(L"\uC11C\uBC84\uC5D0 \uC5F0\uACB0\uD560 \uC218 \uC5C6\uC5B4\uC694. \uC5F0\uACB0 \uC0C1\uD0DC\uB97C \uD655\uC778\uD574 \uC8FC\uC138\uC694.")).c_str()); return; }
     if (!gameResourcesReady) { client_initialize(); gameResourcesReady = true; }
     avatar.get_sprite().setTexture(hamsterCustomizer().worldTexture(hamsterCustomizer().selected(), hamsterCustomizer().selectedEyes(), hamsterCustomizer().selectedScarf(), hamsterCustomizer().selectedCharacter()));
     const auto nickname = toUtf8(inputNickname);
@@ -1150,30 +1129,30 @@ void beginLoginConnection(unsigned short port = GAME_PORT) {
     std::cout << "[LOGIN] Connected; request bytes=" << sizeof(pendingLogin) << std::endl;
     loginClock.restart();
     loadingPhase = LoadingPhase::Sending;
-    loginStatus = "Connecting to your hamster world...";
+    loginStatus = toUtf8(sf::String(L"\uD584\uC2A4\uD130 \uB9C8\uC744\uC5D0 \uC5F0\uACB0\uD558\uACE0 \uC788\uC5B4\uC694.")).c_str();
 }
 
 void pumpLogin(sf::Time timeout = sf::seconds(10)) {
     if (loginClock.getElapsedTime() > timeout) {
         std::cerr << "[LOGIN] Timeout sent=" << loginBytesSent << "/" << sizeof(pendingLogin)
             << " received=" << loginBytesReceived << " partial=" << saved_packet_size << std::endl;
-        failLogin(loginBytesSent < sizeof(pendingLogin) ? "Login send stalled. Check connection and retry." :
-            (loginBytesReceived == 0 ? "No login response. Check server DB/logs and rebuild both apps." :
-             "Incomplete login response. Check server logs and app versions."));
+        failLogin(loginBytesSent < sizeof(pendingLogin) ? toUtf8(sf::String(L"\uC811\uC18D \uC815\uBCF4 \uC804\uC1A1\uC774 \uC9C0\uC5F0\uB3FC\uC694. \uB2E4\uC2DC \uC2DC\uB3C4\uD574 \uC8FC\uC138\uC694.")).c_str() :
+            (loginBytesReceived == 0 ? toUtf8(sf::String(L"\uC11C\uBC84 \uC751\uB2F5\uC774 \uC5C6\uC5B4\uC694. \uC7A0\uC2DC \uD6C4 \uB2E4\uC2DC \uC2DC\uB3C4\uD574 \uC8FC\uC138\uC694.")).c_str() :
+             toUtf8(sf::String(L"\uC11C\uBC84 \uC751\uB2F5\uC774 \uC644\uB8CC\uB418\uC9C0 \uC54A\uC558\uC5B4\uC694. \uB2E4\uC2DC \uC2DC\uB3C4\uD574 \uC8FC\uC138\uC694.")).c_str()));
         return;
     }
     if (loginBytesSent < sizeof(pendingLogin)) {
         std::size_t sent = 0;
         const auto status = s_socket.send(reinterpret_cast<const char*>(&pendingLogin)+loginBytesSent,sizeof(pendingLogin)-loginBytesSent,sent);
         loginBytesSent += sent;
-        if (status == sf::Socket::Error || status == sf::Socket::Disconnected) { failLogin("Login send failed. Please retry."); return; }
+        if (status == sf::Socket::Error || status == sf::Socket::Disconnected) { failLogin(toUtf8(sf::String(L"\uC811\uC18D \uC815\uBCF4\uB97C \uBCF4\uB0BC \uC218 \uC5C6\uC5B4\uC694. \uB2E4\uC2DC \uC2DC\uB3C4\uD574 \uC8FC\uC138\uC694.")).c_str()); return; }
         if (loginBytesSent < sizeof(pendingLogin)) return;
     }
     loadingPhase = loginBytesReceived ? LoadingPhase::Receiving : LoadingPhase::Waiting;
     char buffer[BUF_SIZE];
     std::size_t received = 0;
     const auto status = s_socket.receive(buffer,sizeof(buffer),received);
-    if (status == sf::Socket::Error || status == sf::Socket::Disconnected) { failLogin("Server disconnected. Please retry."); return; }
+    if (status == sf::Socket::Error || status == sf::Socket::Disconnected) { failLogin(toUtf8(sf::String(L"\uC11C\uBC84 \uC5F0\uACB0\uC774 \uB04A\uACBC\uC5B4\uC694. \uB2E4\uC2DC \uC2DC\uB3C4\uD574 \uC8FC\uC138\uC694.")).c_str()); return; }
     if (received) { loginBytesReceived += received; process_data(buffer,received); }
 }
 int main()

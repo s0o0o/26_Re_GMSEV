@@ -9,6 +9,10 @@ inline sf::FloatRect monsterSlot(int index) {
 }
 // The legacy profile raster owns NAME and SEED labels. Keep the dynamic name
 // inside its own slot; coordinates are in the existing 900x800 logical view.
-inline sf::FloatRect nameSlot() { return {242,678,128,31}; }
+inline sf::FloatRect nameSlot() { return {226,682,120,22}; }
+inline sf::FloatRect seedSlot() { return {445,682,68,22}; }
+inline sf::FloatRect levelSlot() { return {226,714,120,22}; }
+inline sf::FloatRect hpSlot() { return {226,746,120,22}; }
+inline sf::FloatRect expSlot() { return {445,714,68,22}; }
 inline void placeName(sf::Text& text) { centerText(text,nameSlot()); }
 }
