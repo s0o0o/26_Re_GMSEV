@@ -1,5 +1,13 @@
 # 주민 대화·안내·산책 의뢰
 
+## 대사 데이터와 UI 소유권 #81 (2026-11-22)
+
+UI 디자인/배치/스타일은 사용자가 한 번에 정리한다. AI는 별도 요청 전 UI 리디자인/폴리시를 하지 않는다. 기존 화면은 시각적으로 승인된 완성품이라는 뜻이 아니다.
+
+`shared/resident_dialogue.hpp`는 SFML 없는 로컬 고정 대사 데이터다. greeting(type,page), walk(Stage,progress,page), experience(type,Stage,inspected,completed,page)가 주민 성격/현재 진행에 따라 두 줄 텍스트만 선택한다. Boss/Pashmina/Snoozer의 기존 ID/type·idle/행동은 그대로다. 이 함수는 수락/보고/조사·체험/통신/DB를 실행하지 않는다. 새 LLM/Lua 대화나 서버 RPC가 아니다.
+
+TownDialoguePanel은 setQuestContext/setExperienceContext로 기존 상태 복사 → bodyText()에서 G/Q 응답 우선 → 경험/산책/기본 대사 순서로 어댑트한다. draw는 기존 본문 선택 블록을 bodyText() 호출로 대체했을 뿐 색/폰트/사각형/버튼/좌표는 그대로다. Q의뢰 수락·보고와 키 latch/모달/끊김 흐름도 변경하지 않는다. 사용자가 UI를 교체할 때 이 데이터 함수를 독립적으로 재사용할 수 있다. [명세/검증](../specs/resident-dialogue-content.md).
+
 ## 주민 의뢰 목록 #73
 
 #77 검증 fixture는 생산 handleGameUiInput에 버튼 hold→F 전환/선택 소멸→release를 주입하고 잘못된 추적이 없음을 검사한다. 끊김/새 로그인 각각 직전에 필터와 pin 활성 전제를 확인한다. 제품 흐름 변경은 없으며 [최종 경계 명세](../specs/quest-usability-boundaries.md)에서 실행 결과/한계를 확인한다.

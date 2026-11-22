@@ -2,7 +2,7 @@ $ErrorActionPreference='Stop'
 $root=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 . (Join-Path $root 'tools/verification-steps.ps1')
 $steps=[Collections.Generic.List[object]]::new()
-foreach($name in @('regressions','server-combat-boundary','resident-quest-filter','resident-quest-map','resident-quest-tracking','resident-quest-log','pashmina-experience','content-boundaries','resident-experience','resident-experience-guidance','field-journal','field-content','chat','town-walk-quest','field-map','sprite-frames','wardrobe-ui','display','travel-client')){
+foreach($name in @('regressions','server-combat-boundary','resident-dialogue-content','resident-quest-filter','resident-quest-map','resident-quest-tracking','resident-quest-log','pashmina-experience','content-boundaries','resident-experience','resident-experience-guidance','field-journal','field-content','chat','town-walk-quest','field-map','sprite-frames','wardrobe-ui','display','travel-client')){
     $script=Join-Path $root "tests/run-$name.cmd"
     $steps.Add([pscustomobject]@{Name="resident-queue-$name";FilePath=$env:ComSpec;Arguments=('/d /s /c ""'+$script+'""');WorkingDirectory=$root})
 }

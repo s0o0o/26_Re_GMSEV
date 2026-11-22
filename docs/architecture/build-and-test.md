@@ -1,5 +1,7 @@
 # 빌드·실행·검증 안내
 
+#81 등록 기준: 현재 전체63 회귀(주민 대사 순수94조합 추가), 별도 `run-resident-dialogue-content.cmd`는 생산 어댑터/상태 읽기 불변·응답 우선순위121검사와 기존 본문 영역 font bounds/확인용12렌더다. UI 디자인 검토/승인이 아니다. 통합은63회귀+전투경계+관련18+클라2 =22단계이며 실제 실행 결과는 [대사 명세](../specs/resident-dialogue-content.md)로 구분한다. 아래 #77–79의 숫자는 당시 실행 이력이다.
+
 #79 현재 통합 진입점은 기존 `tests/run-content-queue-checks.cmd` → `run-content-queue-checks.ps1` → `tools/verification-steps.ps1`다. VS x64 환경을 그대로 상속하고 cmd 자식/네이티브 msbuild를 ProcessStartInfo로 실행해 signed ExitCode를 읽는다. 첫 nonzero/시작 오류에서 중단하고 최상위 exit1, 전단계0일 때만 PASS/exit0다. 현재62 회귀+별도 전투 backlog+관련17+클라2 =21 단계이며 실제DB는 없다. stdout/stderr는 단계 로그, 매실행 초기화된 status/단계별 exit/cwd 관련 실행 결과는 `build/tests/resident-queue-summary.json`에 기록한다(진행중 running은 통과 아님). 과거 단계 로그가 남아 있어도 새 summary에 없는 단계는 이번 실행 증거가 아니다. `tests/run-verification-runner.cmd`는 별도 양수7/음수-1073740791/시작오류/공백cwd/후속차단/최상위실패·PASS금지/summary갱신 fixture다. [실행기 명세](../specs/verification-process-runner.md). 임의 장기 프로세스의 강제종료/새 예약 서비스는 제공하지 않는다.
 
 #78 `tests/run-server-combat-boundary.cmd`는 DB 대역 실제 IOCP 4worker/4peer에 무관한 MOVE160개를 송신하고10회 전투 검증을 반복한다. 공격 뒤 고유 이동 토큰 응답을3초 absolute deadline까지 읽고, 없는 토큰은 반드시 실패해야 한다. HP/씨앗/사망/저장 불변 assertion은 유지한다. 고정128 패킷 수신 상한과 달리 backlog를 요청 완료로 오해하지 않는다. 현재62 회귀와 별도 실행이며 [명세](../specs/server-combat-receive-boundary.md)에 실패/한계를 남긴다.
