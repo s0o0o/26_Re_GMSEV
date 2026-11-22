@@ -33,6 +33,8 @@
 
 ## 명세 목록
 
+- [픽셀 글자 렌더링](specs/pixel-text-rendering.md): 최종 물리픽셀 래스터·뷰포트/원문보존·주민 이름 왼쪽 정렬과 UI요청 예외.
+
 - [주민 대사 데이터](specs/resident-dialogue-content.md): 사용자 UI 전담·기존 화면 보존, 순수 주민/의뢰 상태별 내용과 어댑터 분리.
 
 - [검증 프로세스 실행기](specs/verification-process-runner.md): signed exit/cwd·로그/summary·첫 실패 후 중단과 PASS 경계.

@@ -13,5 +13,5 @@ inline bool drawTownWalkQuest(sf::RenderTarget& target,const sf::Font& font,cons
     else value+=L"M \uc9c0\ub3c4\uc758 1\ubc88\uacfc 2\ubc88\uc744 \ub458\ub7ec\ubd10\uc694 (\uc811\uc18d \uc911)";
     sf::RectangleShape panel({490,26});panel.setPosition(395,632);panel.setFillColor({255,248,228});
     panel.setOutlineColor({130,86,54});panel.setOutlineThickness(2);target.draw(panel);
-    sf::Text text(value,font,17);text.setFillColor({72,46,37});centerText(text,panel.getGlobalBounds());target.draw(text);return true;
+    PixelText text(value,font,17);text.setFillColor({72,46,37});centerText(text,panel.getGlobalBounds());target.draw(text);return true;
 }

@@ -23,7 +23,7 @@ inline void drawLoadingScreen(sf::RenderTarget& target, const sf::Font& font,
         target.draw(shape);
     };
     const auto text = [&](const sf::String& value, sf::FloatRect area, unsigned size, sf::Color color) {
-        sf::Text label(value,font,size); label.setFillColor(color);
+        PixelText label(value,font,size); label.setFillColor(color);
         centerText(label,area); target.draw(label);
     };
     box({206,196,500,406},{0,0,0,65},0);

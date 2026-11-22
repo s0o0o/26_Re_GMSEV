@@ -44,8 +44,8 @@ public:
         sf::Sprite sprite(texture(type),rect);
         sprite.setScale(facing==town_motion::Right && type!=102 ? -2.f : 2.f,2.f); sprite.setOrigin(rect.width/2.f,static_cast<float>(rect.height));
         sprite.setPosition(tileX+25.f,tileY+46.f); target.draw(sprite);
-        sf::Text text(name,font,18); text.setFillColor({72,46,37});
+        PixelText text(name,font,18); text.setFillColor({72,46,37});
         text.setOutlineColor({255,248,228}); text.setOutlineThickness(2);
-        centerText(text,{tileX-55.f,tileY-52.f,160.f,24.f}); target.draw(text);
+        leftText(text,{tileX-55.f,tileY-52.f,160.f,24.f}); target.draw(text);
     }
 };

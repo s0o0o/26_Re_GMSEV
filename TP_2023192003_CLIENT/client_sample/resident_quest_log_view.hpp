@@ -22,7 +22,7 @@ struct ResidentQuestLogView {
         const auto v=resident_quest_log::visible(log,activeOnly);if(v.position(selected)<0)selected=v.count?v.indices[0]:-1;
         UI::box(out,filterButton,{242,212,155});UI::text(out,font,activeOnly?sf::String(L"진행 중 ")+std::to_string(v.count)+L"개 · [F] 전체 보기":sf::String(L"전체 3개 · 진행 중 ")+std::to_string(active)+L" · [F] 필터",filterButton,16);
         for(int i=0;i<v.count;++i){auto r=row(i);if(v.indices[i]==selected)UI::box(out,r,{242,212,155});const auto& q=log.rows[v.indices[i]];
-            UI::text(out,font,title(q.id),{r.left+8,r.top,280,30},18);UI::text(out,font,label(q.status),{r.left+294,r.top,140,30},17);
+            PixelText residentTitle(title(q.id),font,18);residentTitle.setFillColor({72,46,37});leftText(residentTitle,{r.left+8,r.top,280,30});out.draw(residentTitle);UI::text(out,font,label(q.status),{r.left+294,r.top,140,30},17);
             UI::text(out,font,sf::String(q.id==1?L"방문 ":L"조사·체험 ")+std::to_string(q.progress)+L"/2",{r.left+8,r.top+29,280,25},15);
             if(log.goal.questId==q.id)UI::text(out,font,log.pinned?L"수동 추적":L"자동 안내",{r.left+294,r.top+29,140,25},13);}
         UI::text(out,font,selected>=0?detail(log.rows[selected]):sf::String(L"진행 중인 의뢰가 없어.\n[F] 전체 보기에서 주민의 부탁을 확인해."),{415,490,440,58},17);

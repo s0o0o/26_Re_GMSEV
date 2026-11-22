@@ -29,8 +29,7 @@ public:
     void scroll(int amount){const auto n=rows().size();const auto maximum=n>5?n-5:0;
         const auto next=static_cast<long long>(offset_)+amount;offset_=static_cast<std::size_t>((std::max)(0ll,(std::min)(next,static_cast<long long>(maximum))));if(!offset_)unread_=0;}
     static void placeLine(sf::Text& text,sf::FloatRect area) {
-        centerText(text,area);const auto b=text.getLocalBounds();
-        text.setOrigin(b.left,b.top+b.height/2.f);text.setPosition(area.left,std::round(area.top+area.height/2.f));
+        leftText(text,area);
     }
     bool editing=false,profileVisible=true;
     void reset(){*this=ChatPanel{};}
@@ -99,7 +98,7 @@ public:
     }
     void draw(sf::RenderTarget& out,const sf::Font& font,bool connected)const {
         auto box=[&](sf::FloatRect r,sf::Color color){sf::RectangleShape shape({r.width,r.height});shape.setPosition(r.left,r.top);shape.setFillColor(color);shape.setOutlineColor({122,81,50});shape.setOutlineThickness(1);out.draw(shape);};
-        auto text=[&](sf::String s,sf::FloatRect r,unsigned size){sf::Text t(s,font,size);t.setFillColor({72,46,37});placeLine(t,r);out.draw(t);};
+        auto text=[&](sf::String s,sf::FloatRect r,unsigned size){PixelText t(s,font,size);t.setFillColor({72,46,37});placeLine(t,r);out.draw(t);};
         box(bounds(),{255,248,228,242});
         if(offset_) {
             text(sf::String(L"이전 기록 · 새 메시지 ")+std::to_string(unread_),{25,y_+5,245,20},14);

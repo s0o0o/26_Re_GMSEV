@@ -9,7 +9,7 @@ class WardrobePanel {
     bool hasBackdrop_=false,wDown_=false;
     int category_=0,armed_=0;
     static void text(sf::RenderTarget& target,const sf::Font& font,const sf::String& value,sf::FloatRect area,unsigned size=20) {
-        sf::Text label(value,font,size); label.setFillColor({66,39,24}); centerText(label,area); target.draw(label);
+        PixelText label(value,font,size); label.setFillColor({66,39,24}); centerText(label,area); target.draw(label);
     }
     static void box(sf::RenderTarget& target,sf::FloatRect area,bool selected,bool disabled,bool hovered) {
         sf::RectangleShape shape({area.width,area.height}); shape.setPosition(area.left,area.top);
