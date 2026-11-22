@@ -43,7 +43,7 @@ public:
         if(now < m.hitUntil && m.damage > 0) {
             sf::RectangleShape flash({48,48}); flash.setPosition(x,y); flash.setFillColor({255,224,150,65});
             flash.setOutlineColor({240,154,67}); flash.setOutlineThickness(2); target.draw(flash);
-            sf::Text amount("-"+std::to_string(m.damage),font,22); amount.setFillColor({153,50,40});
+            PixelText amount("-"+std::to_string(m.damage),font,22); amount.setFillColor({153,50,40});
             centerText(amount,{x-2,y-40,52,28}); target.draw(amount);
         }
     }
@@ -52,6 +52,6 @@ public:
         sf::RectangleShape panel({620,42}); panel.setPosition(140,585);
         panel.setFillColor({255,248,228,240}); panel.setOutlineColor({130,86,54}); panel.setOutlineThickness(2);
         target.draw(panel);
-        sf::Text text(message_,font,22); text.setFillColor({72,46,37}); centerText(text,panel.getGlobalBounds()); target.draw(text);
+        PixelText text(message_,font,22); text.setFillColor({72,46,37}); centerText(text,panel.getGlobalBounds()); target.draw(text);
     }
 };

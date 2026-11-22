@@ -1,0 +1,27 @@
+#include "../TP_2023192003_CLIENT/client_sample/ui_alignment.hpp"
+#include "../TP_2023192003_CLIENT/client_sample/profile_layout.hpp"
+#include "../TP_2023192003_CLIENT/client_sample/display_layout.hpp"
+#include "../TP_2023192003_CLIENT/client_sample/town_dialogue_panel.hpp"
+#include <cassert>
+#include <filesystem>
+#include <cstdio>
+int main(){const auto root=std::filesystem::current_path();sf::Font font;assert(font.loadFromFile("TP_2023192003_CLIENT/client_sample/neodgm.ttf"));unsigned checks=0;
+    for(auto size:{sf::Vector2u{900,800},sf::Vector2u{1280,720},sf::Vector2u{800,900},sf::Vector2u{1920,1080},sf::Vector2u{3440,1440},sf::Vector2u{600,1000}}){
+        sf::RenderTexture out;assert(out.create(size.x,size.y));out.clear({255,248,228});const auto fit=display_layout::fit(size.x,size.y);sf::View view({0,0,900,800});view.setViewport({fit.left/size.x,fit.top/size.y,fit.width/size.x,fit.height/size.y});out.setView(view);
+        for(unsigned requested:{12u,13u,14u,15u,16u,17u,18u,19u,20u,21u,22u,23u,25u,27u,30u,38u}){
+            const auto value=sf::String(L"Pashmina / \uC791\uC740 \uBC1C\uACAC\uB3C4 \uC18C\uC911\uD55C \uC774\uC57C\uAE30\uC57C.");PixelText text(value,font,requested);text.setFillColor({72,46,37});const sf::FloatRect area{40,30.f+(requested-12)*22.f,820,22};centerText(text,area);
+            const auto raster=text.raster(out);const auto bounds=raster.getGlobalBounds();assert(raster.getScale()==sf::Vector2f(1,1));assert(std::abs(bounds.left-std::round(bounds.left))<.001f && std::abs(bounds.top-std::round(bounds.top))<.001f);assert(text.getString()==value);out.draw(text);assert(out.getView().getViewport()==view.getViewport() && out.getView().getSize()==view.getSize());++checks;
+        }
+        for(int index=0;index<3;++index){PixelText name(town_npcs::residents[index].name,font,23);name.setFillColor({72,46,37});const sf::FloatRect area{245,620+index*36.f,400,30};leftText(name,area);const auto raster=name.raster(out);const auto expected=out.mapCoordsToPixel({area.left,area.top});assert(std::abs(raster.getGlobalBounds().left-expected.x)<=1);out.draw(name);++checks;}
+        PixelText profile(L"Ham 20 / 80",font,30);profile.setFillColor({72,46,37});centerText(profile,{40,744,180,31});const auto scaled=profile.raster(out,profile_layout::selfStates());assert(scaled.getScale()==sf::Vector2f(1,1));out.draw(profile,profile_layout::selfStates());++checks;
+        out.display();assert(out.getTexture().copyToImage().saveToFile((root/("build/tests/pixel-text-roles-"+std::to_string(size.x)+"x"+std::to_string(size.y)+".png")).string()));
+    }
+    // Same native-size word must be pixel-identical despite old arbitrary sizes.
+    sf::Image reference;
+    for(unsigned size:{18u,20u,21u,23u}){sf::RenderTexture out;assert(out.create(500,100));out.clear(sf::Color::Transparent);PixelText text(L"Pashmina \uBC1C\uACAC",font,size);text.setFillColor({72,46,37});centerText(text,{0,0,500,32});const auto raster=text.raster(out);assert(raster.getCharacterSize()==16);out.draw(text);out.display();auto pixels=out.getTexture().copyToImage();if(size==18)reference=pixels;else for(unsigned y=0;y<100;++y)for(unsigned x=0;x<500;++x)assert(reference.getPixel(x,y)==pixels.getPixel(x,y));++checks;}
+    // Display fitting must never mutate a stored long name.
+    PixelText longName(std::string(119,'W'),font,23);leftText(longName,{10,10,80,20});sf::RenderTexture out;assert(out.create(100,50));const auto visible=longName.raster(out);assert(longName.getString().getSize()==119 && visible.getGlobalBounds().width<=80);++checks;
+    // The logical viewport must continue clipping text away from letterbox bars.
+    assert(out.create(1280,720));out.clear(sf::Color::Black);sf::View view({0,0,900,800});const auto fit=display_layout::fit(1280,720);view.setViewport({fit.left/1280,fit.top/720,fit.width/1280,fit.height/720});out.setView(view);PixelText clipped("WWWW",font,30);clipped.setFillColor(sf::Color::White);clipped.setPosition(-30,40);out.draw(clipped);out.display();const auto image=out.getTexture().copyToImage();const auto viewport=out.getViewport(view);for(int y=0;y<720;++y)for(int x=0;x<viewport.left;++x)assert(image.getPixel(x,y)==sf::Color::Black);++checks;
+    std::printf("Pixel text: %u checks; integer raster/viewport restore+clip/native-size identity/left names/profile90%%/long source preserved; six size fixtures PASS\n",checks);
+}

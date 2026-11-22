@@ -38,7 +38,7 @@ public:
         return (fresh || click) && state.open(p,active);
     }
     static void box(sf::RenderTarget& out,sf::FloatRect r,sf::Color color={255,248,228}){sf::RectangleShape s({r.width,r.height});s.setPosition(r.left,r.top);s.setFillColor(color);s.setOutlineColor({130,86,54});s.setOutlineThickness(2);out.draw(s);}
-    static void text(sf::RenderTarget& out,const sf::Font& font,sf::String s,sf::FloatRect r,unsigned size=20){sf::Text t(s,font,size);t.setFillColor({72,46,37});centerText(t,r);out.draw(t);}
+    static void text(sf::RenderTarget& out,const sf::Font& font,sf::String s,sf::FloatRect r,unsigned size=20){PixelText t(s,font,size);t.setFillColor({72,46,37});centerText(t,r);out.draw(t);}
     void draw(sf::RenderTarget& out,const sf::Font& font,world_regions::Position p,bool active,std::uint64_t now=0)const {
         if(!active)return;
         if(visible()){

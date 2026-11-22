@@ -135,17 +135,17 @@ sf::Font& gameFont() {
     return font;
 }
 // text
-sf::Text nameText;
-sf::Text hpText;
-sf::Text maxHpText;
-sf::Text levelText;
-sf::Text seedNumText;
+PixelText nameText;
+PixelText hpText;
+PixelText maxHpText;
+PixelText levelText;
+PixelText seedNumText;
 
-sf::Text monHpText[5];
-sf::Text monIdText[5];
+PixelText monHpText[5];
+PixelText monIdText[5];
 
-sf::Text idInputText;
-sf::Text chatText;
+PixelText idInputText;
+PixelText chatText;
 
 // nearMonster°üÇØ
 //std::vector<nearMonsterInfo> nearMonsters;
@@ -175,8 +175,8 @@ private:
 	bool m_showing;
 	sf::Sprite m_sprite;
 
-	sf::Text m_name;
-	sf::Text m_chat;
+	PixelText m_name;
+	PixelText m_chat;
 	chrono::system_clock::time_point m_mess_end_time;
 public:
 	int         id=-1;
@@ -957,7 +957,7 @@ void client_main()
     clubhouseRenderer().drawLabel(*g_window,gameFont(),avatar.position.region);
     travelPanel.draw(*g_window,gameFont(),avatar.position.region,travelState,
         g_window->mapPixelToCoords(sf::Mouse::getPosition(*g_window)),isChatMode);
-	sf::Text text;
+	PixelText text;
 	text.setFont(gameFont());
 	char buf[100];
 	sprintf_s(buf, "(%d, %d)", avatar.position.x, avatar.position.y);
@@ -1053,7 +1053,7 @@ void drawStartScreen(sf::RenderTarget& window, const sf::String& nickname) {
     field.setPosition(237,641);
     field.setFillColor({248,248,248});
     window.draw(field);
-    sf::Text fieldLabel(choosingNickname ? "NAME:" : "ID:",gameFont(),28);
+    PixelText fieldLabel(choosingNickname ? "NAME:" : "ID:",gameFont(),28);
     centerText(fieldLabel,{247,641,120,64});
     fieldLabel.setFillColor(sf::Color(72,20,10));
     window.draw(fieldLabel);
@@ -1071,7 +1071,7 @@ void drawStartScreen(sf::RenderTarget& window, const sf::String& nickname) {
 	idInputText.setFillColor(sf::Color::Black);
     centerText(idInputText,{367,641,286,64});
     window.draw(idInputText);
-    sf::Text prompt;
+    PixelText prompt;
     prompt.setFont(gameFont());
     prompt.setCharacterSize(18);
     prompt.setFillColor(sf::Color::Black);
@@ -1108,7 +1108,7 @@ void drawCustomizationScreen(sf::RenderTarget& window) {
         return;
     }
     hamsterCustomizer().draw(window, gameFont());
-    sf::Text identity(sf::String("ID " + std::to_string(id_input) + " / ") + inputNickname, gameFont(), 22);
+    PixelText identity(sf::String("ID " + std::to_string(id_input) + " / ") + inputNickname, gameFont(), 22);
     identity.setFillColor(sf::Color::White);
     centerText(identity,{160,563,580,40});
     window.draw(identity);
@@ -1118,12 +1118,12 @@ void drawCustomizationScreen(sf::RenderTarget& window) {
         button.setPosition(i == 0 ? 190.f : 480.f,610);
         button.setFillColor(connecting ? sf::Color(140,140,140) : (i == 0 ? sf::Color(255,248,228) : sf::Color(237,193,107)));
         window.draw(button);
-        sf::Text text(i == 0 ? "Back (Esc)" : (connecting ? "Connecting..." : "Connect (Enter)"),gameFont(),22);
+        PixelText text(i == 0 ? "Back (Esc)" : (connecting ? "Connecting..." : "Connect (Enter)"),gameFont(),22);
         text.setFillColor(sf::Color(72,46,37));
         centerText(text,button.getGlobalBounds());
         window.draw(text);
     }
-    sf::Text status(loginStatus,gameFont(),19);
+    PixelText status(loginStatus,gameFont(),19);
     status.setFillColor(sf::Color::White);
     centerText(status,{160,680,580,48});
     window.draw(status);

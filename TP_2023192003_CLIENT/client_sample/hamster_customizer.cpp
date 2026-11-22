@@ -12,7 +12,7 @@ sf::FloatRect swatch(int i) { return {215.f + i * 100.f, 335.f, 70.f, 32.f}; }
 sf::FloatRect option(int i, float y) { return {217.5f + i * 160.f, y, 145.f, 40.f}; }
 void label(sf::RenderTarget& target, const sf::Font& font, const char* text,
     sf::FloatRect area, unsigned size, sf::Color color = sf::Color(72, 46, 37)) {
-    sf::Text t(text, font, size);
+    PixelText t(text, font, size);
     centerText(t, area);
     t.setFillColor(color);
     target.draw(t);

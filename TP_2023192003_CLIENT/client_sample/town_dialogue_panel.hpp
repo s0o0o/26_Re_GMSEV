@@ -22,7 +22,7 @@ class TownDialoguePanel {
         s.setOutlineColor({130,86,54});s.setOutlineThickness(2);target.draw(s);
     }
     static void text(sf::RenderTarget& target,const sf::Font& font,const sf::String& value,sf::FloatRect r,unsigned size=20) {
-        sf::Text t(value,font,size);t.setFillColor({72,46,37});centerText(t,r);target.draw(t);
+        PixelText t(value,font,size);t.setFillColor({72,46,37});centerText(t,r);target.draw(t);
     }
 public:
     town_dialogue::State state;
@@ -111,7 +111,8 @@ public:
         sf::Sprite portrait(renderer.texture(state.type),rect);portrait.setScale(2,2);
         portrait.setPosition(130+(100-rect.width*2)/2.f,474);target.draw(portrait);
         if(questResident())text(target,font,L"\uc811\uc18d \uc911\n\uc7ac\uc811\uc18d \ucd08\uae30\ud654",{120,570,110,58},13);
-        text(target,font,town_npcs::byType(state.type)->name,{245,455,400,30},23);
+        PixelText residentName(town_npcs::byType(state.type)->name,font,23);residentName.setFillColor({72,46,37});
+        leftText(residentName,{245,455,400,30});target.draw(residentName);
 text(target,font,guideReply_.isEmpty()?sf::String(std::to_string(state.page+1)+" / 2"):sf::String(questReply_?(experienceMode_?L"체험":L"\uc0b0\ucc45"):L"\uc548\ub0b4"),{690,460,80,24},16);
         const auto body=bodyText();
         text(target,font,body,{245,495,525,58},21);

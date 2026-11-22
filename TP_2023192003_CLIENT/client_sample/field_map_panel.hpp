@@ -14,7 +14,7 @@ class FieldMapPanel {
         s.setOutlineColor({130,86,54});s.setOutlineThickness(2);target.draw(s);
     }
     static void text(sf::RenderTarget& target,const sf::Font& font,const sf::String& value,sf::FloatRect r,unsigned size=20) {
-        sf::Text t(value,font,size);t.setFillColor({72,46,37});centerText(t,r);target.draw(t);
+        PixelText t(value,font,size);t.setFillColor({72,46,37});centerText(t,r);target.draw(t);
     }
     bool prepare() {
         if(ready_) return true;

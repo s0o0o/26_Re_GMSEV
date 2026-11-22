@@ -2,9 +2,11 @@
 #include <SFML/Graphics.hpp>
 #include <algorithm>
 #include <cmath>
+#include "pixel_text.hpp"
 
 // SFML glyph bounds have nonzero left/top offsets; position their visible center.
 inline void centerText(sf::Text& text, const sf::FloatRect& area) {
+    if(auto* pixel=dynamic_cast<PixelText*>(&text))pixel->align(area,false);
     auto bounds = text.getLocalBounds();
     const float scale = std::min(1.f, std::min(
         (area.width - 12.f) / std::max(1.f, bounds.width),
@@ -13,4 +15,11 @@ inline void centerText(sf::Text& text, const sf::FloatRect& area) {
     text.setOrigin(bounds.left + bounds.width / 2.f, bounds.top + bounds.height / 2.f);
     text.setPosition(std::round(area.left + area.width / 2.f),
         std::round(area.top + area.height / 2.f));
+}
+
+inline void leftText(sf::Text& text,const sf::FloatRect& area){
+    centerText(text,area);
+    const auto b=text.getLocalBounds();text.setOrigin(b.left,b.top+b.height/2.f);
+    text.setPosition(std::round(area.left),std::round(area.top+area.height/2.f));
+    if(auto* pixel=dynamic_cast<PixelText*>(&text))pixel->align(area,true);
 }

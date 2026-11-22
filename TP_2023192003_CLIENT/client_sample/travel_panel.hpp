@@ -36,7 +36,7 @@ public:
         sf::String label=state.pending() ? sf::String(L"\uC774\uB3D9 \uD655\uC778 \uC911...")
             : region==world_regions::Id::Clubhouse ? sf::String(L"[R] \uD544\uB4DC\uB85C \uB098\uAC00\uAE30")
             : sf::String(L"[R] \uAC70\uC810\uC73C\uB85C \uADC0\uD658");
-        sf::Text text(label,font,22); text.setFillColor({66,39,24}); centerText(text,bounds); target.draw(text);
+        PixelText text(label,font,22); text.setFillColor({66,39,24}); centerText(text,bounds); target.draw(text);
         sf::String message;
         switch(state.status) {
         case ClientStatus::Pending: message=L"\uC11C\uBC84 \uC751\uB2F5\uC744 \uAE30\uB2E4\uB824\uC694"; break;
@@ -48,7 +48,7 @@ public:
         }
         if(!message.isEmpty()) {
             sf::RectangleShape strip({230,52}); strip.setPosition(650,62); strip.setFillColor({255,245,216,245}); target.draw(strip);
-            sf::Text status(message,font,16); status.setFillColor({66,39,24});
+            PixelText status(message,font,16); status.setFillColor({66,39,24});
             centerText(status,{654,64,222,48}); target.draw(status);
         }
     }
