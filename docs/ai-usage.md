@@ -1,5 +1,13 @@
 # AI 활용 기록
 
+## 2026-11-22 — #79 여러 작업3큐2/3
+
+#78 main5aa9138/구현21e7886 원격포함·안전정리·종료 뒤 사용자 재승인 없이 실행기 단계로 전환했다. 주 에이전트가 ProcessStartInfo/signed ExitCode·stdout/stderr/명시 status JSON·첫 실패중단을 구현하고 기존 cmd 진입점을 유지했다. Skill/서브에이전트는 사용하지 않았다(테스트 도구 작업). 양수7/음수-1073740791/시작실패·공백cwd·후속 sentinel 차단/성공 허용·최상위 exit1과 PASS 금지/새 summary로 교체를 실제 subprocess fixture로 확인했다. 제품/DB/CP949/자산 변경 없음. 전체62+별도전투+관련17+클라2 새 실행기 검증은 진행중이며 결과 확인 전 완료로 쓰지 않는다. #77 임시 wrapper 외부0 최초원인 확정과 혼동하지 않는다. 다음은 현재 백로그/계획 수 정리다.
+
+새 실행기의 첫 통합은 전체62 PASS 뒤 전투반복4회차의 기존 movePair ownMove128 상한에서 실패했다. summary가実exit1/failed·후속 미실행을 정확히 기록했고 원본 log/summary를 별도 보존했다. 이슈/명세 AC-03b를 먼저 갱신하고 공유 expect/ownMove도3초 absolute deadline으로 정리했다. 공격 fence를 위한 추가 이동이 타 peer에서 기존 같은 검사 상한을 드러낸 것이며 새 서버 제품 결함으로 단정하지 않는다. 수정 뒤 전체 재실행 중이다.
+
+최종은 처음부터 전체62+별도전투(backlog10/negative oracle)+관련17+클라2 =21단계 raw exit0/final passed·외부 exit0. workingDirectory 메타데이터 추가 후 fixture 재실행, 전체실행은 필드 추가 전 함수 로드였음을 구분했다. JSON21개와 실측 도표 직접 확인·구조14문서150링크/diffcheck. 도표 첫 실패는 typed Summary/summary의 PowerShell 대소문자 충돌이었고 SummaryPath로 바꿔 재실행 성공했다. 실DB/OS/장기성능 미검증. 다음은 현재 백로그/계획 수 정리다.
+
 ## 2026-11-22 — #78 여러 작업3큐1/3
 
 사용자가 여러 작업 연속 진행과 남은 계획 수를 요청했다. 주 에이전트가 clean main70af95b/원격 동일·실제 열린 이슈3개(#78/#41/#10)를 확인하고 이번3단계(전투 회귀→실행기 실패전파→현재 백로그)를 안내했다. 미명세 콘텐츠 후보와 열린 이슈를 합친 확정 총량처럼 표현하지 않았다. 기존 #78 범위 댓글/최신main feature/사전 명세 후 DB 대역으로만 진단했다.

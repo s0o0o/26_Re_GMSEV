@@ -127,9 +127,8 @@ template<class Packet> Packet decode(const std::vector<char>& bytes) {
     }
     return packet;
 }
-std::vector<char> expect(Peer& peer,std::uint8_t type) {
-    for(int i=0;i<128;++i) { auto packet=receive(peer); if(static_cast<std::uint8_t>(packet[1]) == type) return packet; }
-    assert(false); return {};
+std::vector<char> expect(Peer& peer,std::uint8_t type,Clock::time_point deadline=Clock::now()+std::chrono::seconds(3)) {
+    for(;;) { auto packet=receive(peer,deadline);assert(!packet.empty());if(static_cast<std::uint8_t>(packet[1]) == type)return packet; }
 }
 cs_packet_login loginPacket(int account) {
     cs_packet_login packet{}; packet.size=sizeof(packet); packet.type=C2S_P_LOGIN; packet.inputId=account;
@@ -174,12 +173,12 @@ void movePair(Peer& peer,std::uint32_t token) {
     packets[0].direction=3; packets[0].move_time=token;
     packets[1].direction=2; packets[1].move_time=token+1;
     sendBytes(peer,reinterpret_cast<char*>(packets),sizeof(packets));
+    const auto deadline=Clock::now()+std::chrono::seconds(3);
     auto ownMove=[&]() {
-        for(int i=0;i<128;++i) {
-            auto move=decode<sc_packet_move>(expect(peer,S2C_P_MOVE));
+        for(;;) {
+            auto move=decode<sc_packet_move>(expect(peer,S2C_P_MOVE,deadline));
             if(move.id == peer.accepted.id) return move;
         }
-        assert(false); return sc_packet_move{};
     };
     auto right=ownMove();
     auto left=ownMove();
