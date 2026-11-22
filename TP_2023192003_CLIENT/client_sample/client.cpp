@@ -864,7 +864,7 @@ void drawProfileHud(sf::RenderTarget& out) {
 		else if (nearMonsters[i].monType == 2)
 			monProfileSprite.setTexture(*hunsterProfile);
 
-		const auto slot=profile_layout::monsterSlot(chatPanel().profileVisible,i);
+		const auto slot=profile_layout::monsterSlot(i);
         const auto textureSize=monProfileSprite.getTexture()->getSize();
         monProfileSprite.setScale(slot.width/textureSize.x,slot.height/textureSize.y);
         monProfileSprite.setPosition(slot.left,slot.top);
@@ -923,7 +923,7 @@ bool handleGameUiInput(const sf::Event& event,sf::RenderWindow& window,sf::Vecto
         || handleChatInput(event,point);
 }
 void drawChat() {
-    chatPanel().place(chatFrameClock.restart().asSeconds(),true,profile_layout::stackTop(chatPanel().profileVisible,nearMonCnt));
+    chatPanel().place(chatFrameClock.restart().asSeconds(),chatPanel().profileVisible);
     chatPanel().draw(*g_window,gameFont(),travelState.status!=world_travel::ClientStatus::Disconnected);
 }
 
