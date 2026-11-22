@@ -12,6 +12,8 @@ void workerTestObserve(const std::shared_ptr<GAMESESSION>&,const char*);
 #include <condition_variable>
 #include <map>
 #include <set>
+#include <array>
+#include <cstdio>
 
 namespace fixture {
 using Clock=std::chrono::steady_clock;
@@ -80,15 +82,24 @@ void sendBytes(Peer& peer,const char* bytes,int length) {
         int count=send(peer.socket,bytes+sent,length-sent,0); assert(count > 0); sent+=count;
     }
 }
-void readExact(SOCKET socket,char* bytes,int length) {
+bool readExactBefore(SOCKET socket,char* bytes,int length,Clock::time_point deadline) {
     for(int received=0;received<length;) {
-        int count=recv(socket,bytes+received,length-received,0); assert(count > 0); received+=count;
+        if(deadline!=(Clock::time_point::max)()) {
+            const auto remaining=std::chrono::duration_cast<std::chrono::microseconds>(deadline-Clock::now()).count();
+            if(remaining<=0)return false;
+            fd_set reads;FD_ZERO(&reads);FD_SET(socket,&reads);
+            timeval timeout{static_cast<long>(remaining/1000000),static_cast<long>(remaining%1000000)};
+            if(select(0,&reads,nullptr,nullptr,&timeout)!=1)return false;
+        }
+        int count=recv(socket,bytes+received,length-received,0);if(count<=0)return false;received+=count;
     }
+    return true;
 }
-std::vector<char> receive(Peer& peer) {
-    unsigned char size=0; readExact(peer.socket,reinterpret_cast<char*>(&size),1); assert(size >= 2);
+void readExact(SOCKET socket,char* bytes,int length){assert(readExactBefore(socket,bytes,length,(Clock::time_point::max)()));}
+std::vector<char> receive(Peer& peer,Clock::time_point deadline=(Clock::time_point::max)()) {
+    unsigned char size=0;if(!readExactBefore(peer.socket,reinterpret_cast<char*>(&size),1,deadline)){assert(deadline!=(Clock::time_point::max)());return {}; }assert(size >= 2);
     std::vector<char> packet(size); packet[0]=static_cast<char>(size);
-    readExact(peer.socket,packet.data()+1,size-1);
+    if(!readExactBefore(peer.socket,packet.data()+1,size-1,deadline)){assert(deadline!=(Clock::time_point::max)());return {};}
     assert(is_valid_server_packet(reinterpret_cast<const std::uint8_t*>(packet.data()),packet.size()));
     if(static_cast<std::uint8_t>(packet[1]) == S2C_P_ATTACK_PtoN) {
         sc_packet_attack_success hit{}; std::memcpy(&hit,packet.data(),sizeof(hit)); peer.combat.push_back(hit);
@@ -100,6 +111,12 @@ std::vector<char> receive(Peer& peer) {
         if(static_cast<std::uint8_t>(packet[1]) == S2C_P_ENTER) ++watcherEnters;
     }
     return packet;
+}
+bool awaitMoveFence(Peer& peer,std::uint32_t token,Clock::time_point deadline,std::map<unsigned,unsigned>& types){
+    for(;;){auto packet=receive(peer,deadline);if(packet.empty())return false;const auto type=static_cast<std::uint8_t>(packet[1]);++types[type];
+        if(type==S2C_P_MOVE){sc_packet_move move{};std::memcpy(&move,packet.data(),sizeof(move));
+            if(move.id==peer.accepted.id && move.move_time==token){assert(packet_position::restoreLegacy(move));assert(move.x==spawnX && move.y==spawnY);return true;}}
+    }
 }
 template<class Packet> Packet decode(const std::vector<char>& bytes) {
     Packet packet{}; assert(bytes.size() == sizeof(packet));
@@ -917,15 +934,34 @@ void runWorldState(const sockaddr_in& address,std::vector<std::thread>& workers)
     parallelPeers(count,[&](int i) {
         for(int step=0;step<20;++step) movePair(peers[i],static_cast<std::uint32_t>(10000+i*100+step*2));
     });
+#ifdef GMSEV_COMBAT_BACKLOG_TEST
+    // Valid unrelated movement can remain queued while another peer advances.
+    // Inject deterministic traffic through the production send path, not recv mocks.
+    { WorldStateLock lock;
+      auto receiver=peers[0].accepted.owner.lock();assert(receiver);
+      for(int n=0;n<160;++n)receiver->sendMovePacket(peers[2].accepted.id); }
+#endif
+    std::array<unsigned,4> attackSequence{};
     auto attack=[&](int i) {
         cs_packet_attack request{}; request.size=sizeof(request); request.type=C2S_P_ATTACK;
         request.damage=9999; request.seedNum=9999; // Client claims must not override authoritative state.
         sendBytes(peers[i],reinterpret_cast<char*>(&request),sizeof(request));
-        for(int n=0;n<128;++n) {
-            auto response=receive(peers[i]); const auto type=static_cast<std::uint8_t>(response[1]);
-            if(type == S2C_P_MONSTER_NEAR || type == S2C_P_ATTACK_FEEDBACK) return;
-        }
-        assert(false);
+        // Same TCP stream: the final own MOVE is queued after this ATTACK.
+        // Unlike MONSTER_NEAR, its unique token cannot match stale notifications.
+        const auto token=60000u+i*100u+(attackSequence[i]++)*2u;
+        cs_packet_move fence[2]{};for(auto& p:fence){p.size=sizeof(p);p.type=C2S_P_MOVE;}
+        fence[0].direction=3;fence[0].move_time=token;fence[1].direction=2;fence[1].move_time=token+1;
+        sendBytes(peers[i],reinterpret_cast<char*>(fence),sizeof(fence));
+        std::map<unsigned,unsigned> receivedTypes;
+        const auto expected=token+1;
+#ifdef GMSEV_COMBAT_MISSING_FENCE_TEST
+        const auto awaited=expected+1000000; // Negative oracle: never sent, must time out.
+#else
+        const auto awaited=expected;
+#endif
+        const bool completed=awaitMoveFence(peers[i],awaited,Clock::now()+std::chrono::seconds(3),receivedTypes);
+        std::fprintf(stderr,"COMBAT_BOUNDARY peer=%d token=%u completed=%d",i,awaited,int(completed));for(const auto& entry:receivedTypes)std::fprintf(stderr," type%u=%u",entry.first,entry.second);std::fprintf(stderr,"\n");
+        assert(completed);
     };
     // Two attackers target the same five-HP NPC while the other two keep moving.
     parallelPeers(count,[&](int i) {

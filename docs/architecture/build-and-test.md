@@ -1,5 +1,7 @@
 # 빌드·실행·검증 안내
 
+#78 `tests/run-server-combat-boundary.cmd`는 DB 대역 실제 IOCP 4worker/4peer에 무관한 MOVE160개를 송신하고10회 전투 검증을 반복한다. 공격 뒤 고유 이동 토큰 응답을3초 absolute deadline까지 읽고, 없는 토큰은 반드시 실패해야 한다. HP/씨앗/사망/저장 불변 assertion은 유지한다. 고정128 패킷 수신 상한과 달리 backlog를 요청 완료로 오해하지 않는다. 현재62 회귀와 별도 실행이며 [명세](../specs/server-combat-receive-boundary.md)에 실패/한계를 남긴다.
+
 #77 최종 의뢰 사용성 검증은 `tests/run-content-queue-checks.cmd`를 VS x64 환경에서 실행한다. 전체62 회귀 → 관련17 명령 → 클라 Debug/Release이며 로그는 `build/tests/resident-queue-*.log`다. 기존 필터 UI 검사에 누른 중 F/선택 소멸 취소와 각각의 접속 초기화 전제 assertion을 추가했다. [범위와 실행 증거](../specs/quest-usability-boundaries.md). localhost TCP 허용이 필요하며 실제 DB 검사가 아니다.
 
 갱신: 2026-11-18, #65. [구조 입구](README.md).
