@@ -13,7 +13,7 @@ int main() {
     assert(gameFont().loadFromFile("neodgm.ttf"));
     for (const auto& value : {sf::String("Bijou"), sf::String("Connecting..."), sf::String(L"\uD584\uCC0C")}) {
         sf::Text centered(value,gameFont(),22);
-        const sf::FloatRect area(190,610,230,52);
+        const auto area=customization_layout::button(0);
         centerText(centered,area);
         const auto bounds = centered.getGlobalBounds();
         assert(std::abs(bounds.left+bounds.width/2-(area.left+area.width/2)) < 0.01f);
@@ -249,7 +249,7 @@ int main() {
         wrongVersion.version=1;
         assert(peer.send(&wrongVersion,sizeof(wrongVersion))==sf::Socket::Done);
         waitForReply();
-        assert(loginFlow.stage()==GAMESTATE::CustomizeScreen && loginStatus.find("protocol mismatch")!=std::string::npos);
+    assert(loginFlow.stage()==GAMESTATE::CustomizeScreen && fromUtf8(loginStatus.c_str())==L"\uC11C\uBC84\uC640 \uAC8C\uC784 \uBC84\uC804\uC774 \uB2EC\uB77C\uC694. \uBC84\uC804\uC744 \uD655\uC778\uD574 \uC8FC\uC138\uC694.");
     }
     {
         sf::TcpSocket peer;
@@ -258,7 +258,7 @@ int main() {
         rejected.size = sizeof(rejected); rejected.type = S2C_P_LOGIN_FAIL;
         assert(peer.send(&rejected,sizeof(rejected)) == sf::Socket::Done);
         waitForReply();
-        assert(loginStatus.find("rejected") != std::string::npos);
+        assert(fromUtf8(loginStatus.c_str()).find(L"\uC811\uC18D\uC774 \uAC70\uC808") != sf::String::InvalidPos);
     }
     {
         sf::TcpSocket peer;
@@ -266,21 +266,21 @@ int main() {
         const char malformed[] = {2,127};
         assert(peer.send(malformed,sizeof(malformed)) == sf::Socket::Done);
         waitForReply();
-        assert(loginStatus.find("protocol mismatch") != std::string::npos);
+        assert(fromUtf8(loginStatus.c_str()).find(L"\uBC84\uC804\uC774 \uB2EC\uB77C") != sf::String::InvalidPos);
     }
     {
         sf::TcpSocket peer;
         connectPeer(peer);
         pumpLogin(sf::Time::Zero);
         assert(loginFlow.stage() == GAMESTATE::CustomizeScreen);
-        assert(loginStatus.find("No login response") != std::string::npos);
+        assert(fromUtf8(loginStatus.c_str()).find(L"\uC11C\uBC84 \uC751\uB2F5\uC774 \uC5C6") != sf::String::InvalidPos);
     }
     {
         sf::TcpSocket peer;
         connectPeer(peer);
         peer.disconnect();
         waitForReply();
-        assert(loginStatus.find("disconnected") != std::string::npos);
+        assert(fromUtf8(loginStatus.c_str()).find(L"\uC11C\uBC84 \uC5F0\uACB0\uC774 \uB04A") != sf::String::InvalidPos);
     }
     {
         sf::TcpSocket peer;
@@ -291,7 +291,7 @@ int main() {
         while (loginBytesReceived == 0 && limit.getElapsedTime() < sf::seconds(2)) { pumpLogin(); sf::sleep(sf::milliseconds(1)); }
         assert(saved_packet_size == 1);
         pumpLogin(sf::Time::Zero);
-        assert(loginStatus.find("Incomplete login response") != std::string::npos);
+        assert(fromUtf8(loginStatus.c_str()).find(L"\uC11C\uBC84 \uC751\uB2F5\uC774 \uC644\uB8CC\uB418\uC9C0") != sf::String::InvalidPos);
     }
     s_socket.disconnect();
     std::cout << "Loopback login success/failure/framing checks passed" << std::endl;

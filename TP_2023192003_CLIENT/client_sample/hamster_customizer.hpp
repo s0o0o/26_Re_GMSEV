@@ -1,4 +1,5 @@
 #pragma once
+#include "customization_layout.hpp"
 #include <SFML/Graphics.hpp>
 #include <array>
 #include <string>

@@ -2,6 +2,8 @@
 #include "../TP_2023192003_CLIENT/client_sample/profile_layout.hpp"
 #include "../TP_2023192003_CLIENT/client_sample/display_layout.hpp"
 #include "../TP_2023192003_CLIENT/client_sample/town_dialogue_panel.hpp"
+#include "../TP_2023192003_CLIENT/client_sample/customization_layout.hpp"
+#include "../TP_2023192003_CLIENT/client_sample/clubhouse_renderer.hpp"
 #include <cassert>
 #include <filesystem>
 #include <cstdio>
@@ -25,6 +27,10 @@ int main(){const auto root=std::filesystem::current_path();sf::Font font;assert(
             const auto parent=profile_layout::selfStates().transform;const auto a=out.mapCoordsToPixel(parent.transformPoint({slot.left,slot.top}));const auto b=out.mapCoordsToPixel(parent.transformPoint({slot.left+slot.width,slot.top+slot.height}));
             assert(ink.left>=a.x-1 && ink.top>=a.y-1 && ink.left+ink.width<=b.x+1 && ink.top+ink.height<=b.y+1);assert(std::abs(ink.left+ink.width/2.f-(a.x+b.x)/2.f)<=1);++checks;
         }
+        PixelText close(L"\uB2EB\uAE30",font,customization_layout::buttonTextSize),done(L"\uCEE4\uC2A4\uD130\uB9C8\uC774\uC9D5 \uC644\uB8CC",font,customization_layout::buttonTextSize);
+        centerText(close,customization_layout::button(0));centerText(done,customization_layout::button(1));assert(close.raster(out).getCharacterSize()==done.raster(out).getCharacterSize());
+        for(int index=0;index<2;++index){const auto button=customization_layout::button(index);assert(button.contains(button.left+button.width/2,button.top+button.height/2));assert(!button.contains(button.left+10,620));assert(button.top>480 && button.top+button.height<550);}
+        assert(!customization_layout::button(0).intersects(customization_layout::button(1)));out.draw(close);out.draw(done);++checks;
         out.display();assert(out.getTexture().copyToImage().saveToFile((root/("build/tests/pixel-text-roles-"+std::to_string(size.x)+"x"+std::to_string(size.y)+".png")).string()));
     }
     // Same native-size word must be pixel-identical despite old arbitrary sizes.
@@ -34,5 +40,8 @@ int main(){const auto root=std::filesystem::current_path();sf::Font font;assert(
     PixelText longName(std::string(119,'W'),font,23);leftText(longName,{10,10,80,20});sf::RenderTexture out;assert(out.create(100,50));const auto visible=longName.raster(out);assert(longName.getString().getSize()==119 && visible.getGlobalBounds().width<=80);++checks;
     // The logical viewport must continue clipping text away from letterbox bars.
     assert(out.create(1280,720));out.clear(sf::Color::Black);sf::View view({0,0,900,800});const auto fit=display_layout::fit(1280,720);view.setViewport({fit.left/1280,fit.top/720,fit.width/1280,fit.height/720});out.setView(view);PixelText clipped("WWWW",font,30);clipped.setFillColor(sf::Color::White);clipped.setPosition(-30,40);out.draw(clipped);out.display();const auto image=out.getTexture().copyToImage();const auto viewport=out.getViewport(view);for(int y=0;y<720;++y)for(int x=0;x<viewport.left;++x)assert(image.getPixel(x,y)==sf::Color::Black);++checks;
+    std::filesystem::current_path(root/"TP_2023192003_CLIENT/client_sample");ClubhouseRenderer regions;assert(regions.load("assets/maps/clubhouse-sheet.png"));
+    for(auto region:{world_regions::Id::Clubhouse,world_regions::Id::SunnyPeak}){sf::RenderTexture label;assert(label.create(900,800));const sf::Color sentinel(30,100,160);label.clear(sentinel);regions.drawLabel(label,font,region);label.display();const auto pixels=label.getTexture().copyToImage();assert(pixels.getPixel(330,12)==sentinel);assert(pixels.getPixel(329,20)==sentinel);assert(pixels.getPixel(570,20)==sentinel);assert(pixels.saveToFile((root/(region==world_regions::Id::Clubhouse?"build/tests/clubhouse-label86.png":"build/tests/sunny-label86.png")).string()));++checks;}
+    std::filesystem::current_path(root);
     std::printf("Pixel text: %u checks; integer raster/viewport restore+clip/native-size identity/left names/profile90%%/long source preserved; six size fixtures PASS\n",checks);
 }
