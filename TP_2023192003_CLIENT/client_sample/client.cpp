@@ -243,11 +243,10 @@ public:
             world_character::place(m_sprite,rx-1.f,ry-1.f);
         } else m_sprite.setPosition(rx,ry);
 		target.draw(m_sprite);
-		auto size = m_name.getGlobalBounds();
 		if (m_mess_end_time < chrono::system_clock::now()) {
 			if (id != g_myid) {
                 if(id>=0 && id<MAX_USER) centerText(m_name,{rx-56.f,ry-51.f,160.f,20.f});
-                else m_name.setPosition(rx + 32 - size.width / 2, ry - 25);
+                else leftText(m_name,npcNameArea(m_sprite.getGlobalBounds()));
 				target.draw(m_name);
 			}
 		}
@@ -957,10 +956,6 @@ void client_main()
     clubhouseRenderer().drawLabel(*g_window,gameFont(),avatar.position.region);
     travelPanel.draw(*g_window,gameFont(),avatar.position.region,travelState,
         g_window->mapPixelToCoords(sf::Mouse::getPosition(*g_window)),isChatMode);
-	PixelText text;
-	text.setFont(gameFont());
-	char buf[100];
-	sprintf_s(buf, "(%d, %d)", avatar.position.x, avatar.position.y);
 
     drawProfileHud(*g_window);
 
@@ -1021,8 +1016,6 @@ void client_main()
 	drawChat();
 
 
-	text.setString(buf);
-	g_window->draw(text);
     drawWardrobeUi(*g_window);
     drawTownDialogueUi(*g_window);
     if(!isChatMode && !townDialoguePanel().visible() && !fieldInvestigationPanel().visible() && !fieldMapPanel().visible() && !wardrobeState.visible() && !travelState.pending())

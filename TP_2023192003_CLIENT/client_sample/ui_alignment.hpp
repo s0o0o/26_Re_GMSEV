@@ -23,3 +23,8 @@ inline void leftText(sf::Text& text,const sf::FloatRect& area){
     text.setPosition(std::round(area.left),std::round(area.top+area.height/2.f));
     if(auto* pixel=dynamic_cast<PixelText*>(&text))pixel->align(area,true);
 }
+
+// The name slot follows the actual animation frame, not the map tile origin.
+inline sf::FloatRect npcNameArea(const sf::FloatRect& spriteBounds){
+    return {spriteBounds.left,spriteBounds.top-24.f,(std::max)(160.f,spriteBounds.width),20.f};
+}
