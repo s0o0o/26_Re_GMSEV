@@ -112,6 +112,8 @@
 - [세션 종료·재접속과 월드 이벤트](specs/session-world-lifecycle.md): 첫 사후 적용 사례. 구현된 동작과 미검증 네트워크 수명 경계를 분리한다.
 # 최종 의뢰 사용성 경계
 
+[#88 이미지 HUD 메뉴](specs/image-hud-menu.md): 제공 지도·옷장·가방 아트, 알파 경계 크롭, 공통 draw/hit 슬롯과 기존 지역/모달 경계.
+
 [#87 채팅 기본 숨김·프로필](specs/chat-hidden-profile-type.md): 명시적 열기, 숨김 수신·입력 경계, 본인/적 값 크기와 왼쪽 앵커.
 
 [#86 투명 지역명·버튼](specs/transparent-region-buttons.md): 테두리 포함 원본 크롭/알파, 동일 물리 글자 크기, draw·hit 공통 사각형.

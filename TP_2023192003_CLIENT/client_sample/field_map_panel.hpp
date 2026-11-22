@@ -1,5 +1,6 @@
 ﻿#pragma once
 #include "ui_alignment.hpp"
+#include "hud_menu_icons.hpp"
 #include "../../shared/field_landmarks.hpp"
 #include "../../shared/field_discovery.hpp"
 #include "../../shared/resident_quest_map.hpp"
@@ -37,7 +38,7 @@ class FieldMapPanel {
         s.setOutlineColor({72,46,37});s.setOutlineThickness(2);target.draw(s);
     }
 public:
-    inline static const sf::FloatRect entry{650,124,230,42},closeButton{600,630,190,42};
+    inline static const sf::FloatRect entry=hud_menu::entry(hud_menu::Icon::Map),closeButton{600,630,190,42};
     inline static const sf::FloatRect mapArea{105,160,432,432};
     bool visible() const { return open_; }
     void reset() { open_=mDown_=false;armed_=0; }
@@ -67,8 +68,7 @@ public:
         return false;
     }
     void drawEntry(sf::RenderTarget& target,const sf::Font& font,bool disabled,const field_discovery::Record& record={}) const {
-        box(target,entry,disabled?sf::Color(221,213,191):sf::Color(255,248,228));
-        text(target,font,sf::String(L"[M] \uC9C0\uB3C4 ")+std::to_string(record.count())+"/5",entry,22);
+        (void)record;hud_menu::icons().draw(target,font,hud_menu::Icon::Map,disabled,armed_==1);
     }
     void draw(sf::RenderTarget& target,const sf::Font& font,world_regions::Position p,const field_discovery::Record& record={},int goal=0,const resident_quest_log::Snapshot& log={}) {
         if(!open_) return;

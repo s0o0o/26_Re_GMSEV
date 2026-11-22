@@ -4,6 +4,7 @@
 #include "../TP_2023192003_CLIENT/client_sample/town_dialogue_panel.hpp"
 #include "../TP_2023192003_CLIENT/client_sample/customization_layout.hpp"
 #include "../TP_2023192003_CLIENT/client_sample/clubhouse_renderer.hpp"
+#include "../TP_2023192003_CLIENT/client_sample/hud_menu_icons.hpp"
 #include <cassert>
 #include <filesystem>
 #include <cstdio>
@@ -44,6 +45,16 @@ int main(){const auto root=std::filesystem::current_path();sf::Font font;assert(
     assert(out.create(1280,720));out.clear(sf::Color::Black);sf::View view({0,0,900,800});const auto fit=display_layout::fit(1280,720);view.setViewport({fit.left/1280,fit.top/720,fit.width/1280,fit.height/720});out.setView(view);PixelText clipped("WWWW",font,30);clipped.setFillColor(sf::Color::White);clipped.setPosition(-30,40);out.draw(clipped);out.display();const auto image=out.getTexture().copyToImage();const auto viewport=out.getViewport(view);for(int y=0;y<720;++y)for(int x=0;x<viewport.left;++x)assert(image.getPixel(x,y)==sf::Color::Black);++checks;
     std::filesystem::current_path(root/"TP_2023192003_CLIENT/client_sample");ClubhouseRenderer regions;assert(regions.load("assets/maps/clubhouse-sheet.png"));
     for(auto region:{world_regions::Id::Clubhouse,world_regions::Id::SunnyPeak}){sf::RenderTexture label;assert(label.create(900,800));const sf::Color sentinel(30,100,160);label.clear(sentinel);regions.drawLabel(label,font,region);label.display();const auto pixels=label.getTexture().copyToImage();assert(pixels.getPixel(330,12)==sentinel);assert(pixels.getPixel(329,20)==sentinel);assert(pixels.getPixel(570,20)==sentinel);assert(pixels.saveToFile((root/(region==world_regions::Id::Clubhouse?"build/tests/clubhouse-label86.png":"build/tests/sunny-label86.png")).string()));++checks;}
+    for(auto icon:{hud_menu::Icon::Map,hud_menu::Icon::Wardrobe,hud_menu::Icon::Journal}){
+        assert(hud_menu::icons().ready(icon));const auto crop=hud_menu::icons().crop(icon);assert(crop.width>500 && crop.width<1100 && crop.height>500 && crop.height<1100);
+        const auto area=hud_menu::entry(icon);assert(area.left>=0 && area.left+area.width<=900 && area.top+area.height<650);
+        for(auto size:{sf::Vector2u{900,800},sf::Vector2u{1280,720},sf::Vector2u{800,900}})for(bool disabled:{false,true}){
+            sf::RenderTexture menu;assert(menu.create(size.x,size.y));const sf::Color sentinel(28,76,90);menu.clear(sentinel);const auto fit=display_layout::fit(size.x,size.y);sf::View view({0,0,900,800});view.setViewport({fit.left/size.x,fit.top/size.y,fit.width/size.x,fit.height/size.y});menu.setView(view);
+            hud_menu::icons().draw(menu,font,icon,disabled,false,!disabled);menu.display();const auto pixels=menu.getTexture().copyToImage();const auto outside=menu.mapCoordsToPixel({area.left+1,area.top+1});assert(pixels.getPixel(outside.x,outside.y)==sentinel);const auto center=menu.mapCoordsToPixel({area.left+area.width/2,area.top+43});assert(pixels.getPixel(center.x,center.y)!=sentinel);
+            assert(pixels.saveToFile((root/("build/tests/menu88-"+std::to_string(static_cast<int>(icon))+"-"+std::to_string(size.x)+"x"+std::to_string(size.y)+(disabled?"-disabled.png":".png"))).string()));++checks;
+        }
+    }
+    assert(!hud_menu::entry(hud_menu::Icon::Map).intersects(hud_menu::entry(hud_menu::Icon::Journal)));
     std::filesystem::current_path(root);
     std::printf("Pixel text: %u checks; integer raster/viewport restore+clip/native-size identity/left names/profile90%%/long source preserved; six size fixtures PASS\n",checks);
 }
