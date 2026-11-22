@@ -33,6 +33,8 @@
 
 ## 명세 목록
 
+- [검증 프로세스 실행기](specs/verification-process-runner.md): signed exit/cwd·로그/summary·첫 실패 후 중단과 PASS 경계.
+
 - [동시 공격 수신 경계](specs/server-combat-receive-boundary.md): DB 대역4worker·MOVE backlog 결정적 재현/고유토큰 fence/timeout negative oracle.
 
 - [의뢰 목록 필터](specs/resident-quest-filter.md): 진행중/전체·ID기반선택/빈상태/필터수명.
