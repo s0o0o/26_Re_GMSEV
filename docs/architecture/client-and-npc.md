@@ -6,7 +6,7 @@
 
 주민 이름은 대화 제목·월드 이름·수첩 의뢰 제목에서왼쪽앵커를사용한다(문장/버튼안주민이름까지버튼정렬을바꾸는것은아님). 명목글자크기는기술적양자화로달라질수있고,8~15px fallback/작은창에서16px 원본격자를완벽하게유지한다고주장하지않는다. 원본PNG에박힌문자/OS확대/이미지뷰어재확대는별도다. 새글꼴/원본이미지변경/전체UI리디자인은없다. 사용자UI전담의예외는이번선명도/이름정렬뿐이다. [명세](../specs/pixel-text-rendering.md).
 
-#64: [채팅 구조](chat.md)의 ChatPanel/handleChatInput/drawProfileHud가 기존 ASCII·고정좌표 채팅을 대체한다. 내 프로필 P 표시/숨김과 몬스터0~5개 stackTop에 따라 채팅창 실제 y가 이동한다. 주민prompt/탐험HUD는 오른쪽으로 분리한다. 원본이미지/NPC idle·산책은 변경하지 않는다.
+#64: [채팅 구조](chat.md)의 ChatPanel/handleChatInput/drawProfileHud가 기존 ASCII·고정좌표 채팅을 대체한다. #84에서 몬스터 카드 0~5개는 왼쪽 위에 쌓이도록 복원했다. 채팅창의 y는 내 프로필의 P 표시/숨김에 따라 이동한다. 주민prompt/탐험HUD는 오른쪽으로 분리한다. 원본이미지/NPC idle·산책은 변경하지 않는다.
 
 근접주민대화 #61: shared/town_dialogue.hpp는정식ID/type·현재위치·같은Clubhouse·walkable/거리2·중간통로로대상을선택한다. client의townDialogueCandidates는live players의주민3개ID만조회하며정적home좌표로대화하지않는다. town_dialogue_panel.hpp는E/Enter/클릭/닫기·2페이지·idle portrait를담당한다. handleTownDialogueInput이필드지도/옷장/귀환보다앞서대화중입력을소비하고상호모달을차단한다. drawTownDialogueUi/input마다LEAVE·범위이탈을정리하고moveAvatar/끊김/새로그인에서도닫는다. 서버NPC산책/수면은계속되며로컬안내대사는LLM/Lua생성이나서버대화권위가아니다.
 

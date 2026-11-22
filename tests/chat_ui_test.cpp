@@ -33,8 +33,13 @@ int main(){
         const bool shown=mode!=0;sc_packet_monster_near nearPacket{};nearPacket.size=sizeof(nearPacket);nearPacket.type=S2C_P_MONSTER_NEAR;nearPacket.monCount=mode<2?0:(mode==2?1:5);
         nearPacket.size=static_cast<std::uint8_t>(offsetof(sc_packet_monster_near,monsters)+sizeof(nearMonsterInfo)*nearPacket.monCount);
         for(int i=0;i<nearPacket.monCount;++i){nearPacket.monsters[i].monType=1;nearPacket.monsters[i].monId=10000+i;nearPacket.monsters[i].monHp=32767;}ProcessPacket(reinterpret_cast<char*>(&nearPacket));assert(nearMonCnt==nearPacket.monCount);
-        chatPanel().profileVisible=shown;for(int i=0;i<40;++i)chatPanel().place(.016f,true,profile_layout::stackTop(shown,nearMonCnt));chatPanel().editing=true;
-        assert(chatPanel().bounds().top>0 && chatPanel().bounds().top+174<=profile_layout::stackTop(shown,nearMonCnt)-11.9f);
+        chatPanel().profileVisible=shown;for(int i=0;i<40;++i)chatPanel().place(.016f,shown);chatPanel().editing=true;
+        const auto chatBounds=chatPanel().bounds();
+        assert(chatBounds.top>0 && chatBounds.top+chatBounds.height<=(shown ? profile_layout::selfTop()-11.9f : 785.f));
+        for(int i=0;i<nearMonCnt;++i) {
+            const auto card=profile_layout::monsterSlot(i);
+            assert(card.left==15.f && card.top==24.f+66.f*i && !card.intersects(chatBounds));
+        }
         sf::RenderTexture out;assert(out.create(size.x,size.y));out.clear({32,24,24});auto fit=display_layout::fit(size.x,size.y);sf::View view({0,0,900,800});view.setViewport({fit.left/size.x,fit.top/size.y,fit.width/size.x,fit.height/size.y});out.setView(view);
         clubhouseRenderer().draw(out,world_regions::Id::Clubhouse,0,0);drawProfileHud(out);chatPanel().draw(out,gameFont(),true);out.display();
         const std::string state=mode==0?"free":(mode==1?"profile":(mode==2?"monster":"crowded"));
@@ -60,7 +65,7 @@ int main(){
     sf::Event lost{};lost.type=sf::Event::LostFocus;states.handle(lost,{-1,-1},false,true,1002,[](const auto&){return true;});assert(!states.editing && states.draft().empty());
     feed(sf::Keyboard::Tab,1600);sf::Event blocked{};blocked.type=sf::Event::KeyPressed;blocked.key.code=sf::Keyboard::Enter;states.handle(blocked,{-1,-1},true,true,1600,[](const auto&){assert(false);return true;});assert(!states.editing);
     chatPanel().profileVisible=true;for(int i=0;i<40;++i)chatPanel().place(.016f,true);capture("integrated",chatPanel(),true,true);
-    states.reset();states.place(0,false);nearMonCnt=5;for(int i=0;i<5;++i){nearMonsters[i].monType=1;monIdText[i].setString(std::to_string(10000+i));monHpText[i].setString("32767");}states.place(.02f,true,profile_layout::stackTop(true,5));capture("moving",states,true);
+    states.reset();states.place(0,false);nearMonCnt=5;for(int i=0;i<5;++i){nearMonsters[i].monType=1;monIdText[i].setString(std::to_string(10000+i));monHpText[i].setString("32767");}states.place(.02f,true);capture("moving",states,true);
     nearMonCnt=0;avatar.get_sprite().setTextureRect({48,0,48,48});received.id=7;strcpy_s(received.message,u8"산책 다녀올게!");ProcessPacket(reinterpret_cast<char*>(&received));assert(chatPanel().lines().back().find(L"Ham")!=sf::String::InvalidPos);
     sf::RenderTexture bubble;assert(bubble.create(900,800));bubble.clear();clubhouseRenderer().draw(bubble,avatar.position.region,g_left_x,g_top_y);avatar.draw(&bubble);drawProfileHud(bubble);chatPanel().draw(bubble,gameFont(),true);bubble.display();auto bubbleImage=bubble.getTexture().copyToImage();assert(bubbleImage.getPixel(100,100)!=sf::Color::Black);assert(bubbleImage.saveToFile((root/"build/tests/chat-state-bubble.png").string()));
     gameConnectionLost();assert(!isChatMode && chatPanel().lines().empty());
