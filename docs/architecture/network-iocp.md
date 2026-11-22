@@ -71,6 +71,8 @@ myserver.cpp의 disconnect는 중복 호출을 막고 월드 시야·섹터에�
 
 IOCP가 잠금 경합·느린 DB·잘못된 세션 수명을 자동으로 해결하지는 않는다. #41의 추가 부하 조건과 전체 서버 graceful shutdown은 아직 별도 검증이다. 운영 종료·IOCP 완전 drain 명령은 현재 구현되어 있지 않다.
 
+#78 검증 경계: 같은 연결의 ATTACK 다음 두 MOVE를 보내고 마지막 자신의 고유 move_time 응답까지 읽는 것은 테스트 전용 fence다. 연결별 파서/완료 잠금과 순서화된 송신 큐의 기존 흐름을 이용하며 새 제품 패킷/클라 동작은 없다. 공격 패킷 자체에 request ID가 생긴 것은 아니다. 무관한 이동 알림 수를 고정128개로 제한하던 fixture는 backlog만으로 실패할 수 있었다. 3초 전체 deadline/잘못된 토큰 실패·기존 전투 결과 assertions를 함께 유지한다. [실행 명세](../specs/server-combat-receive-boundary.md).
+
 ## #53 귀환 요청과 native 부분 송신
 
 귀환은 v3에서 추가했고 현재 공유 패킷은 옷장 계약 v6다. C2S_P_TELEPORT(12)는 action/requestId, S2C_P_TRAVEL_RESULT(20)는 판정 결과다. 외형 요청21/결과22/변경23과 로그인 외형 조회·오류 처리는 [옷장](wardrobe.md), 귀환은 [전환 흐름](travel.md), 지형은 [청크/범위 계약](field-chunks.md)을 참조한다. 이는 OS 송신 완료와 다른 앱 응답이다. native PacketOutbox의 부분 송신 재시도는 서버 IOCP의 부분 송신 오류 정책을 바꾸지 않는다.
