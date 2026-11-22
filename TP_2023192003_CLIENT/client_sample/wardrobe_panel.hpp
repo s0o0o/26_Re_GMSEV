@@ -2,6 +2,7 @@
 #include "hamster_customizer.hpp"
 #include "background_blur.hpp"
 #include "ui_alignment.hpp"
+#include "hud_menu_icons.hpp"
 #include "../../shared/wardrobe_client_state.hpp"
 
 class WardrobePanel {
@@ -36,7 +37,7 @@ class WardrobePanel {
     }
 public:
     enum class Action { None, Opened, Apply, Closed };
-    const sf::FloatRect entry{650,124,230,44},apply{260,650,180,48},cancel{460,650,180,48};
+    const sf::FloatRect entry=hud_menu::entry(hud_menu::Icon::Wardrobe),apply{260,650,180,48},cancel{460,650,180,48};
     static sf::FloatRect tab(int i) { return {150.f+i*150.f,290,140,48}; }
     sf::FloatRect item(int i) const { return {(900.f-(count()*116.f-12))/2+i*116.f,380,104,100}; }
     int category() const { return category_; }
@@ -98,8 +99,7 @@ public:
         return Action::None;
     }
     void drawEntry(sf::RenderTarget& target,const sf::Font& font,bool disabled,sf::Vector2f mouse) const {
-        box(target,entry,armed_==200,disabled,entry.contains(mouse));
-        text(target,font,L"[W] \uC637\uC7A5 \uC5F4\uAE30",entry,22);
+        hud_menu::icons().draw(target,font,hud_menu::Icon::Wardrobe,disabled,armed_==200,entry.contains(mouse));
     }
     void draw(sf::RenderTarget& target,const sf::Font& font,const HamsterCustomizer& customizer,
               const wardrobe::ClientState& state,sf::Vector2f mouse={-1,-1}) const {

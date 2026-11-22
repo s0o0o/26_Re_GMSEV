@@ -1,5 +1,6 @@
 ﻿#pragma once
 #include "field_investigation_panel.hpp"
+#include "hud_menu_icons.hpp"
 #include "../../shared/field_journal.hpp"
 #include "resident_experience_hud.hpp"
 #include "resident_quest_log_view.hpp"
@@ -9,7 +10,7 @@ class FieldJournalPanel {
     bool enterDown_=false,aDown_=false;int trackRequest_=-1;
     bool activeOnly_=false,fDown_=false;
 public:
-    inline static const sf::FloatRect entry{650,174,230,38},closeButton{710,616,150,30};
+    inline static const sf::FloatRect entry=hud_menu::entry(hud_menu::Icon::Journal),closeButton{710,616,150,30};
     static sf::FloatRect row(int id){return {415,285.f+(id-1)*40.f,440,38};}
     bool visible()const{return open_;}int selected()const{return selected_;}
     bool questTab()const{return questTab_;}int selectedQuest()const{return selectedQuest_;}
@@ -52,7 +53,7 @@ auto normalize=[&](){const auto v=resident_quest_log::visible(log,activeOnly_);i
     }
     void draw(sf::RenderTarget& out,const sf::Font& font,world_regions::Position p,const field_discovery::Record& record,const field_investigation::State& state,bool disabled=false,const resident_experience_quest::State* quest=nullptr,const resident_quest_log::Snapshot& log={})const {
         if(!record.active())return;using UI=FieldInvestigationPanel;
-        if(!open_){UI::box(out,entry,disabled?sf::Color(221,213,191):sf::Color(255,248,228));UI::text(out,font,L"[J] 탐험 수첩",entry,20);return;}
+        if(!open_){hud_menu::icons().draw(out,font,hud_menu::Icon::Journal,disabled,armed_==1);return;}
         if(questTab_ && log.active){ResidentQuestLogView::draw(out,font,log,selectedQuest_,closeButton,activeOnly_);return;}
         UI::box(out,{395,170,490,490});UI::text(out,font,L"접속 중 탐험 수첩",{415,182,440,32},25);
         UI::text(out,font,sf::String(L"방문 ")+std::to_string(record.count())+L"/5 · 조사 "+std::to_string(field_journal::inspected(state))+L"/5 · 체험 "+std::to_string(field_journal::completed(state))+L"/5",{415,225,440,24},18);

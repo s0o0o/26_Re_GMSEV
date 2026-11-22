@@ -161,6 +161,7 @@
     <ClInclude Include="loading_screen.hpp" />
     <ClInclude Include="combat_hud.hpp" />
     <ClInclude Include="..\..\shared\combat_rules.hpp" />
+    <ClInclude Include="hud_menu_icons.hpp" />
     <ClInclude Include="clubhouse_renderer.hpp" />
     <ClInclude Include="town_npc_renderer.hpp" />
     <ClInclude Include="town_motion.hpp" />
@@ -174,6 +175,7 @@
   </ItemGroup>
   <ItemGroup>
     <Image Include="chess2.png" />
+    <Image Include="assets\ui\menu\*.png" />
     <Image Include="assets\maps\clubhouse-sheet.png" />
     <Image Include="assets\maps\sunny-peak-sheet.png" />
     <Image Include="assets\npcs\source\*.png" />

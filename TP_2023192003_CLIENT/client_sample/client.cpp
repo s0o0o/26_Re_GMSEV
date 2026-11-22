@@ -522,7 +522,7 @@ void drawWardrobeUi(sf::RenderWindow& window) {
         // Capture the completed world backbuffer before overlay/swap, never an old post-swap buffer.
         if(wardrobeBackdropNeeded) { wardrobePanel().capture(window); wardrobeBackdropNeeded=false; }
         wardrobePanel().draw(window,gameFont(),hamsterCustomizer(),wardrobeState,mouse);
-    } else if(avatar.position.region==world_regions::Id::Clubhouse)
+    } else if(avatar.position.region==world_regions::Id::Clubhouse && !fieldJournalPanel().visible() && !fieldInvestigationPanel().visible() && !townDialoguePanel().visible() && !fieldMapPanel().visible())
         wardrobePanel().drawEntry(window,gameFont(),isChatMode || travelState.pending() || !wardrobeState.connected,mouse);
 }
 void ProcessPacket(char* ptr)
@@ -1012,7 +1012,7 @@ void client_main()
             drawExplorationGuidance(*g_window,gameFont(),explorationGuide,avatar.position);
     }
     if(fieldMapPanel().visible()) fieldMapPanel().draw(*g_window,gameFont(),avatar.position,fieldDiscovery,explorationGuide.target(),residentQuestSnapshot());
-    else if(avatar.position.region==world_regions::Id::SunnyPeak) fieldMapPanel().drawEntry(*g_window,gameFont(),isChatMode || travelState.pending() || travelState.status==world_travel::ClientStatus::Disconnected,fieldDiscovery);
+    else if(avatar.position.region==world_regions::Id::SunnyPeak && !fieldJournalPanel().visible() && !fieldInvestigationPanel().visible() && !townDialoguePanel().visible() && !wardrobeState.visible()) fieldMapPanel().drawEntry(*g_window,gameFont(),isChatMode || travelState.pending() || travelState.status==world_travel::ClientStatus::Disconnected,fieldDiscovery);
 }
 
 void send_packet(void* packet)
