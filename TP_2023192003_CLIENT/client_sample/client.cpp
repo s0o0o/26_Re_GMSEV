@@ -824,7 +824,7 @@ void profileFontInit() {
     maxHpText.setString(std::to_string(avatar._exp));
     PixelText* texts[]={&nameText,&seedNumText,&levelText,&hpText,&maxHpText};
     const sf::FloatRect slots[]={profile_layout::nameSlot(),profile_layout::seedSlot(),profile_layout::levelSlot(),profile_layout::hpSlot(),profile_layout::expSlot()};
-    for(int i=0;i<5;++i){texts[i]->setFont(gameFont());texts[i]->setFillColor(sf::Color::Black);texts[i]->setStyle(sf::Text::Regular);texts[i]->setCharacterSize(18);centerText(*texts[i],slots[i]);}
+    for(int i=0;i<5;++i){texts[i]->setFont(gameFont());texts[i]->setFillColor(sf::Color::Black);texts[i]->setStyle(sf::Text::Regular);texts[i]->setCharacterSize(profile_layout::valueTextSize);leftText(*texts[i],slots[i]);}
 }
 void initStartScreenInit() {
 	startMainTx = new sf::Texture;
@@ -856,12 +856,12 @@ void drawProfileHud(sf::RenderTarget& out) {
 		monHpText[i].setFont(gameFont());
 		monHpText[i].setFillColor(sf::Color::Black);
 		monHpText[i].setStyle(sf::Text::Regular);
-		monHpText[i].setCharacterSize(16); centerText(monHpText[i],{slot.left+114,slot.top+36,80,18});
+		monHpText[i].setCharacterSize(20); leftText(monHpText[i],{slot.left+130,slot.top+35,150,32});
 
 		monIdText[i].setFont(gameFont());
 		monIdText[i].setFillColor(sf::Color::Black);
 		monIdText[i].setStyle(sf::Text::Regular);
-		monIdText[i].setCharacterSize(16); centerText(monIdText[i],{slot.left+114,slot.top+6,80,18});
+		monIdText[i].setCharacterSize(20); leftText(monIdText[i],{slot.left+130,slot.top+2,150,32});
 
 		out.draw(monHpText[i]);
 		out.draw(monIdText[i]);

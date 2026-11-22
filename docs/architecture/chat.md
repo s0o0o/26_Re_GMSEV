@@ -31,3 +31,6 @@ S2C_P_CHAT는 bounded decode 후 알려진 avatar/players 이름과3초 월드 �
 `tests/chat_input_probe.cpp`는생산ChatPanel만보여주는DB없는OS입력검증창이다. Enter는로컬echo만하며10분뒤자동종료한다. 확정문자이벤트를build/tests/chat-input-events.log에남기며게임서버·DB로전송하지않는다. Computer Use도구의한/영전환미지원/입력경합으로실제IME조합자동재현은미검증이다. 사용자는직접입력한기본한글이의도대로표시됨을확인했다. 로그의OS확정한글관찰/사용자기본확인을전체게임·모든조합/취소/포커스증거로확대하지않는다. 최종실행상태는명세에기록한다.
 
 재현: x64 Native Tools Prompt의저장소루트에서 `tests/build-chat-input-probe.cmd`로빌드한뒤 `build/tests/chat_input_probe.exe`를연다. 이창은게임로그인/실제계정/DB를사용하지않는다.
+# #87 기본 숨김
+
+ChatPanel의 visible은 초기/리셋 false다. draw는 숨김이면 즉시 반환하고 receive는 기록만 갱신한다. 숨김 포인터/휠/이력 키는 소비하지 않는다. Tab으로 입력을 열면 visible도 켜며 입력 중 Tab/Escape는 숨긴다. 전송 후에는 열어둔 이력을 유지하고 다시 Tab으로 입력할 수 있다. P 프로필 토글은 숨김 상태에서도 유지한다. 채팅 기능/서버 전달·기록 제한은 제거하지 않았다.

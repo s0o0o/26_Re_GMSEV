@@ -31,7 +31,7 @@ public:
     static void placeLine(sf::Text& text,sf::FloatRect area) {
         leftText(text,area);
     }
-    bool editing=false,profileVisible=true;
+    bool editing=false,profileVisible=true,visible=false;
     void reset(){*this=ChatPanel{};}
     const auto& lines()const{return lines_;}
     const auto& draft()const{return draft_;}
@@ -58,6 +58,7 @@ public:
         }
         if(e.type==sf::Event::LostFocus){editing=false;draft_.clear();tabDown_=enterDown_=pDown_=false;return false;}
         if(blocked || !connected){editing=false;draft_.clear();return false;}
+        if(!visible && !(e.type==sf::Event::KeyPressed && (e.key.code==sf::Keyboard::Tab || e.key.code==sf::Keyboard::P)))return false;
         if(e.type==sf::Event::MouseWheelScrolled && e.mouseWheelScroll.wheel==sf::Mouse::VerticalWheel && bounds().contains(point)) {
             scroll(e.mouseWheelScroll.delta>0?3:(e.mouseWheelScroll.delta<0?-3:0));return true;
         }
@@ -69,13 +70,13 @@ public:
             if(!pDown_)profileVisible=!profileVisible;pDown_=true;return true;
         }
         if(e.type==sf::Event::KeyPressed && e.key.code==sf::Keyboard::Tab) {
-            if(!tabDown_){editing=!editing;draft_.clear();notice_.clear();}tabDown_=true;return true;
+            if(!tabDown_){editing=!editing;visible=editing;draft_.clear();notice_.clear();}tabDown_=true;return true;
         }
         if(e.type==sf::Event::MouseButtonReleased && e.mouseButton.button==sf::Mouse::Left && bounds().contains(point)) {
             editing=true;notice_.clear();return true;
         }
         if(!editing)return false;
-        if(e.type==sf::Event::KeyPressed && e.key.code==sf::Keyboard::Escape){editing=false;draft_.clear();return true;}
+        if(e.type==sf::Event::KeyPressed && e.key.code==sf::Keyboard::Escape){visible=false;editing=false;draft_.clear();return true;}
         if(e.type==sf::Event::TextEntered) {
             notice_.clear();
             auto cp=e.text.unicode;
@@ -97,6 +98,7 @@ public:
         return true;
     }
     void draw(sf::RenderTarget& out,const sf::Font& font,bool connected)const {
+        if(!visible)return;
         auto box=[&](sf::FloatRect r,sf::Color color){sf::RectangleShape shape({r.width,r.height});shape.setPosition(r.left,r.top);shape.setFillColor(color);shape.setOutlineColor({122,81,50});shape.setOutlineThickness(1);out.draw(shape);};
         auto text=[&](sf::String s,sf::FloatRect r,unsigned size){PixelText t(s,font,size);t.setFillColor({72,46,37});placeLine(t,r);out.draw(t);};
         box(bounds(),{255,248,228,242});
