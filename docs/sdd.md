@@ -112,6 +112,8 @@
 - [세션 종료·재접속과 월드 이벤트](specs/session-world-lifecycle.md): 첫 사후 적용 사례. 구현된 동작과 미검증 네트워크 수명 경계를 분리한다.
 # 최종 의뢰 사용성 경계
 
+[#86 투명 지역명·버튼](specs/transparent-region-buttons.md): 테두리 포함 원본 크롭/알파, 동일 물리 글자 크기, draw·hit 공통 사각형.
+
 [#85 한글화·원본 지역명·프로필](specs/korean-ui-profile.md): 커마 문구와 노출 정보 정리, 제공 지역명 스프라이트, 프로필 값 슬롯 정렬.
 
 [#83 포트폴리오 화면 정리](specs/portfolio-screen-cleanup.md): 디버그 좌표 제거, 실제 프레임 기준 NPC 이름 앵커, 현재 구현에 근거한5기능 설명과 재현 캡처.

@@ -71,6 +71,8 @@ ClubhouseRenderer의 FieldRenderer는 shared 청크 지형을 읽어 가시 타�
 
 ## #85 커마 한글과 원본 지역명·프로필
 
+#86 보정: 지역명 원본을 사용자 제공 투명 버전으로 갱신하고 Sunny Peak는 sunny-name.png의 (0,4,80,18), Clubhouse는 (196,216,80,18) 테두리 전체를 사용한다. Sunny Peak 상단4행의 다른 글자 잔여 픽셀은 제외한다. 커마 액션은 customization_layout::button의 공통 사각형(y494/h40)을 draw와 클릭 양쪽이 참조한다. 글자는 buttonTextSize18로 통일해 짧은/긴 버튼의 래스터 크기 분기를 방지한다. 2px 테두리와 패널 안 하단 배치 외 기존 색/입력/DB 경로는 유지한다. [#86 명세](../specs/transparent-region-buttons.md).
+
 HamsterCustomizer는 한글 선택명/제목만 표시하며 계정·닉네임 줄과 하단 키 안내를 그리지 않는다. 입력 경로는 기존 그대로다. 접속 상태는 UTF-8 문자열로 저장하고 fromUtf8로 표시한다. ClubhouseRenderer::load는 assets/maps/region-names-source.png를 읽어 drawLabel에서 원본 Clubhouse/Sunny Peak 이름만 정수3배로 표시한다. 기존 제목 패널과 발판 설명은 제거했다. 지역 이동 판정은 변경하지 않았다.
 
 profileFontInit는 avatar의 실제 이름/씨앗/레벨/체력/경험치를 매번 profile_layout의5슬롯에 같은18px 요청 크기로 가운데 정렬한다. HP는 한 문자열로 구성한다. 기존 maxHpText 객체는 경험치 표시용으로 재사용하며 별도의 최대 체력 텍스트를 그리지 않는다. 원본 영문 라벨은 제공 리소스 그대로 유지한다. 자세한 범위/실행은 [#85 명세](../specs/korean-ui-profile.md).

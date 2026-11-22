@@ -8,12 +8,15 @@ class ClubhouseRenderer {
     sf::Texture texture_;
     sf::Texture outdoor_;
     sf::Texture regionNames_;
+    sf::Texture sunnyName_;
     FieldRenderer field_;
 public:
     const FieldRenderer& fieldRenderer() const { return field_; }
     bool load(const std::string& path) {
         if(!regionNames_.loadFromFile("assets/maps/region-names-source.png")) return false;
+        if(!sunnyName_.loadFromFile("assets/maps/sunny-name.png")) return false;
         regionNames_.setSmooth(false);
+        sunnyName_.setSmooth(false);
         sf::Image source;
         if (!source.loadFromFile(path) || source.getSize().x < 865 || source.getSize().y < 597) return false;
         source.createMaskFromColor(source.getPixel(0,0));
@@ -53,8 +56,9 @@ public:
     }
     void drawLabel(sf::RenderTarget& target,const sf::Font& font,world_regions::Id region) const {
         (void)font;
-        const sf::IntRect crop=region==world_regions::Id::SunnyPeak ? sf::IntRect(199,173,74,13) : sf::IntRect(199,219,72,12);
-        sf::Sprite label(regionNames_,crop); label.setScale(3,3);
+        const bool sunny=region==world_regions::Id::SunnyPeak;
+        const sf::IntRect crop=sunny ? sf::IntRect(0,4,80,18) : sf::IntRect(196,216,80,18);
+        sf::Sprite label(sunny?sunnyName_:regionNames_,crop); label.setScale(3,3);
         label.setPosition(450.f-crop.width*1.5f,12.f); target.draw(label);
     }
     void drawLabel(sf::RenderTarget& target,const sf::Font& font,int legacyPlayerX) const {

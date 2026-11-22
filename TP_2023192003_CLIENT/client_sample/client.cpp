@@ -1086,11 +1086,11 @@ void drawCustomizationScreen(sf::RenderTarget& window) {
     hamsterCustomizer().draw(window, gameFont());
     const bool connecting = loginFlow.stage() == GAMESTATE::ConnectingScreen;
     for (int i=0;i<2;++i) {
-        sf::RectangleShape button({230,52});
-        button.setPosition(i == 0 ? 190.f : 480.f,610);
+        const auto area=customization_layout::button(i); sf::RectangleShape button({area.width,area.height});
+        button.setPosition(area.left,area.top); button.setOutlineColor({130,86,54}); button.setOutlineThickness(2);
         button.setFillColor(connecting ? sf::Color(140,140,140) : (i == 0 ? sf::Color(255,248,228) : sf::Color(237,193,107)));
         window.draw(button);
-        PixelText text(i == 0 ? L"닫기" : (connecting ? L"연결 중" : L"커스터마이징 완료"),gameFont(),22);
+        PixelText text(i == 0 ? L"닫기" : (connecting ? L"연결 중" : L"커스터마이징 완료"),gameFont(),customization_layout::buttonTextSize);
         text.setFillColor(sf::Color(72,46,37));
         centerText(text,button.getGlobalBounds());
         window.draw(text);
@@ -1228,10 +1228,10 @@ int main()
                 hamsterCustomizer().handleEvent(event, window);
                 const bool click = event.type == sf::Event::MouseButtonPressed && event.mouseButton.button == sf::Mouse::Left;
                 const auto point = click ? window.mapPixelToCoords({event.mouseButton.x,event.mouseButton.y}) : sf::Vector2f(-1,-1);
-                if ((event.type == sf::Event::KeyPressed && event.key.code == sf::Keyboard::Escape) || sf::FloatRect(190,610,230,52).contains(point)) {
+                if ((event.type == sf::Event::KeyPressed && event.key.code == sf::Keyboard::Escape) || customization_layout::button(0).contains(point)) {
                     loginFlow.back();
                     loginStatus.clear();
-                } else if ((event.type == sf::Event::KeyPressed && event.key.code == sf::Keyboard::Enter) || sf::FloatRect(480,610,230,52).contains(point)) {
+                } else if ((event.type == sf::Event::KeyPressed && event.key.code == sf::Keyboard::Enter) || customization_layout::button(1).contains(point)) {
                     if (loginFlow.connect()) { loadingPhase = LoadingPhase::Connecting; loadingClock.restart(); startConnectionRequested = true; }
                 }
             }

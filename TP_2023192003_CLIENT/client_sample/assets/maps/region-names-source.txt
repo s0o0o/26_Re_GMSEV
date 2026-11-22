@@ -2,5 +2,8 @@ User-provided original sprite sheet:
 Game Boy Advance - Hamtaro: Ham-Ham Heartbreak - Miscellaneous - Map (1).png
 Original sheet credit: Ripped By Lemon For TSR Only.
 Game artwork belongs to its original rights holders; not original project artwork.
-Preserved without alteration. ClubhouseRenderer crops Sunny Peak (199,173,74,13)
-and Clubhouse (199,219,72,12) at runtime, nearest sampling, 3x integer scale.
+Updated #86 with the user's transparent version, preserved without alteration.
+ClubhouseRenderer crops Clubhouse (196,216,80,18) including the full border.
+Sunny Peak uses user-provided sunnypark.png (80x22), stored as sunny-name.png.
+Its (0,4,80,18) crop excludes unrelated glyph remnants in the first four rows.
+Both preserve source alpha, nearest sampling, 3x integer scale.
