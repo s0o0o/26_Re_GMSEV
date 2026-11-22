@@ -7,10 +7,10 @@ namespace {
 const std::array<sf::Color, HAMSTER_FUR_COLORS> palette = {{
     {255, 184, 0}, {235, 212, 160}, {153, 101, 64}, {160, 170, 185}, {231, 155, 169}
 }};
-const char* names[] = {"Golden", "Cream", "Cocoa", "Silver", "Rose"};
+const wchar_t* names[] = {L"\uD669\uAE08\uC0C9", L"\uD06C\uB9BC\uC0C9", L"\uCF54\uCF54\uC544\uC0C9", L"\uC740\uC0C9", L"\uC7A5\uBBF8\uC0C9"};
 sf::FloatRect swatch(int i) { return {215.f + i * 100.f, 335.f, 70.f, 32.f}; }
 sf::FloatRect option(int i, float y) { return {217.5f + i * 160.f, y, 145.f, 40.f}; }
-void label(sf::RenderTarget& target, const sf::Font& font, const char* text,
+void label(sf::RenderTarget& target, const sf::Font& font, const sf::String& text,
     sf::FloatRect area, unsigned size, sf::Color color = sf::Color(72, 46, 37)) {
     PixelText t(text, font, size);
     centerText(t, area);
@@ -137,9 +137,9 @@ void HamsterCustomizer::draw(sf::RenderTarget& target, const sf::Font& font) con
     panel.setOutlineColor({130, 86, 54});
     panel.setOutlineThickness(6.f);
     target.draw(panel);
-    label(target, font, "MAKE YOUR HAMSTER", {160,80,580,32}, 28);
-    if (!loaded_) { label(target, font, "Character preview unavailable", {160,220,580,40}, 24); return; }
-    const char* characterLabels[] = {"Hamtaro", "Bijou"};
+    label(target, font, L"\uB2F9\uC2E0\uC758 \uD584\uC2A4\uD130\uB97C \uCEE4\uC2A4\uD130\uB9C8\uC774\uC9D5 \uD558\uC138\uC694!", {170,80,560,32}, 24);
+    if (!loaded_) { label(target, font, L"\uCE90\uB9AD\uD130\uB97C \uBD88\uB7EC\uC62C \uC218 \uC5C6\uC5B4\uC694", {160,220,580,40}, 24); return; }
+    const wchar_t* characterLabels[] = {L"\uD584\uD1A0\uB9AC", L"\uB9AC\uBCF8"};
     for(int i=0;i<2;++i) {
         sf::RectangleShape button({150,30});
         button.setPosition(i == 0 ? 285.f : 465.f,120);
@@ -153,7 +153,7 @@ void HamsterCustomizer::draw(sf::RenderTarget& target, const sf::Font& font) con
     preview.setScale(3.f, 3.f);
     preview.setPosition(378.f, 146.f);
     target.draw(preview);
-    label(target, font, character_ == 1 && selected_ == 0 ? "Snow" : names[selected_], {160,298,580,30}, 22);
+    label(target, font, character_ == 1 && selected_ == 0 ? L"\uB208\uBE5B \uD770\uC0C9" : names[selected_], {160,298,580,30}, 22);
     for (int i = 0; i < HAMSTER_FUR_COLORS; ++i) {
         const auto bounds = swatch(i);
         sf::RectangleShape button({bounds.width, bounds.height});
@@ -196,6 +196,4 @@ void HamsterCustomizer::draw(sf::RenderTarget& target, const sf::Font& font) con
             target.draw(icon);
         }
     }
-    label(target, font, "Left-Right: fur / Up-Down: turn", {160,490,580,25}, 17);
-    label(target, font, "F1-F3: eyes / F4: scarf / F5: character", {160,518,580,25}, 16);
 }

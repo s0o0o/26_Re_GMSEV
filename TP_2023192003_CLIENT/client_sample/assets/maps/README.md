@@ -18,3 +18,6 @@ Hamtaro: Ham-Ham Heartbreak / Club House Ripped by Atlanta.
 월드 x=32부터 배치해 실내와 구분하며 (42,12) 금색 발판으로 귀환한다.
 충돌/출입구/카메라는 `shared/world_layout.hpp`에서 관리한다.
 Sunny Cave 및 커마용 첨부 파일은 이번 작업에서 변경하거나 적용하지 않았다.
+# #85 지역명 원본
+
+`region-names-source.png`는 사용자가 제공한 Map (1).png 원본 그대로다. 크롭 좌표/원본 크레딧은 `region-names-source.txt`에 기록했다. 생성형 이미지가 아니며 원본 저작권을 주장하지 않는다.
