@@ -46,6 +46,6 @@ public:
         sprite.setPosition(tileX+25.f,tileY+46.f); target.draw(sprite);
         PixelText text(name,font,18); text.setFillColor({72,46,37});
         text.setOutlineColor({255,248,228}); text.setOutlineThickness(2);
-        leftText(text,{tileX-55.f,tileY-52.f,160.f,24.f}); target.draw(text);
+        leftText(text,npcNameArea(sprite.getGlobalBounds())); target.draw(text);
     }
 };

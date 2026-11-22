@@ -68,3 +68,7 @@ ClubhouseRenderer의 FieldRenderer는 shared 청크 지형을 읽어 가시 타�
 ## #66–68 필드 콘텐츠
 
 생산 입력은 수첩 J → 주민 대화 → 필드 조사 E/F → 지도/옷장/귀환/채팅 순으로 소비한다. 수첩과 조사는 서로 배타적이며 서버 월드/NPC idle은 계속 갱신한다. [필드 콘텐츠](field-content.md)에 근접 판정·취소·접속 수명·읽기 전용 수첩 및 프로필90%/채팅 stack 경계를 정리했다. 새 NPC나 Lua 정책/서버 권위를 추가한 작업은 아니다.
+
+## #83 좌표 표시와 NPC 이름 앵커
+
+client_main의 왼쪽 위 디버그 좌표 문자열 생성·draw만 제거했다. 게임 위치와 지도 안의 좌표 표시는 유지한다. ui_alignment::npcNameArea는 현재 sprite.getGlobalBounds()의 left, top-24에 폭160 이상·높이20의 이름 슬롯을 만든다. town_npc_renderer의 주민과 client.cpp의 비플레이어 이름은 이 슬롯에 leftText로 정렬한다. 프레임 크기·반전·스케일이 반영된 실제 머리 위를 따라가며 플레이어 이름 경로는 바꾸지 않았다. [명세와 실행 증거](../specs/portfolio-screen-cleanup.md)를 참조한다.

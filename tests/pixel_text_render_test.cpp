@@ -5,7 +5,7 @@
 #include <cassert>
 #include <filesystem>
 #include <cstdio>
-int main(){const auto root=std::filesystem::current_path();sf::Font font;assert(font.loadFromFile("TP_2023192003_CLIENT/client_sample/neodgm.ttf"));unsigned checks=0;
+int main(){const auto root=std::filesystem::current_path();sf::Font font;assert(font.loadFromFile("TP_2023192003_CLIENT/client_sample/neodgm.ttf"));TownNpcRenderer residents;assert(residents.load("TP_2023192003_CLIENT/client_sample/assets/npcs/source"));unsigned checks=0;
     for(auto size:{sf::Vector2u{900,800},sf::Vector2u{1280,720},sf::Vector2u{800,900},sf::Vector2u{1920,1080},sf::Vector2u{3440,1440},sf::Vector2u{600,1000}}){
         sf::RenderTexture out;assert(out.create(size.x,size.y));out.clear({255,248,228});const auto fit=display_layout::fit(size.x,size.y);sf::View view({0,0,900,800});view.setViewport({fit.left/size.x,fit.top/size.y,fit.width/size.x,fit.height/size.y});out.setView(view);
         for(unsigned requested:{12u,13u,14u,15u,16u,17u,18u,19u,20u,21u,22u,23u,25u,27u,30u,38u}){
@@ -13,6 +13,12 @@ int main(){const auto root=std::filesystem::current_path();sf::Font font;assert(
             const auto raster=text.raster(out);const auto bounds=raster.getGlobalBounds();assert(raster.getScale()==sf::Vector2f(1,1));assert(std::abs(bounds.left-std::round(bounds.left))<.001f && std::abs(bounds.top-std::round(bounds.top))<.001f);assert(text.getString()==value);out.draw(text);assert(out.getView().getViewport()==view.getViewport() && out.getView().getSize()==view.getSize());++checks;
         }
         for(int index=0;index<3;++index){PixelText name(town_npcs::residents[index].name,font,23);name.setFillColor({72,46,37});const sf::FloatRect area{245,620+index*36.f,400,30};leftText(name,area);const auto raster=name.raster(out);const auto expected=out.mapCoordsToPixel({area.left,area.top});assert(std::abs(raster.getGlobalBounds().left-expected.x)<=1);out.draw(name);++checks;}
+        for(int type:{100,101,102})for(auto facing:{town_motion::Down,town_motion::Up,town_motion::Left,town_motion::Right})for(float time:{0.f,.4f}){
+            const auto rect=TownNpcRenderer::frame(type,time,facing);sf::Sprite sprite(residents.texture(type),rect);sprite.setScale(facing==town_motion::Right && type!=102?-2.f:2.f,2);sprite.setOrigin(rect.width/2.f,static_cast<float>(rect.height));sprite.setPosition(322.25f,376.75f);
+            const auto head=sprite.getGlobalBounds();const auto area=npcNameArea(head);assert(area.left==head.left && area.top+area.height<head.top);
+            PixelText name(town_npcs::byType(type)->name,font,18);name.setOutlineThickness(2);leftText(name,area);const auto raster=name.raster(out);const auto ink=raster.getGlobalBounds();const auto expected=out.mapCoordsToPixel({head.left,head.top});assert(std::abs(ink.left-expected.x)<=1 && ink.top+ink.height<=expected.y-1);++checks;
+        }
+        for(auto head:{sf::FloatRect{440.5f,220.5f,50,50},sf::FloatRect{120.25f,320.75f,52,52}}){PixelText name("Monster",font,30);leftText(name,npcNameArea(head));const auto ink=name.raster(out).getGlobalBounds();const auto expected=out.mapCoordsToPixel({head.left,head.top});assert(std::abs(ink.left-expected.x)<=1 && ink.top+ink.height<=expected.y-1);++checks;}
         PixelText profile(L"Ham 20 / 80",font,30);profile.setFillColor({72,46,37});centerText(profile,{40,744,180,31});const auto scaled=profile.raster(out,profile_layout::selfStates());assert(scaled.getScale()==sf::Vector2f(1,1));out.draw(profile,profile_layout::selfStates());++checks;
         out.display();assert(out.getTexture().copyToImage().saveToFile((root/("build/tests/pixel-text-roles-"+std::to_string(size.x)+"x"+std::to_string(size.y)+".png")).string()));
     }
