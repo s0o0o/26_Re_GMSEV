@@ -4,6 +4,7 @@
 #include "../../shared/exploration_guidance.hpp"
 #include "../../shared/town_walk_quest.hpp"
 #include "../../shared/resident_experience_quest.hpp"
+#include "../../shared/resident_dialogue.hpp"
 class TownDialoguePanel {
     bool eDown_=false,enterDown_=false;
     int armed_=0;
@@ -38,25 +39,20 @@ public:
         flowerInspected_=actions.inspected(quest.inspectId());riverCompleted_=actions.completed(quest.experienceId());
         questEnabled_=active && questStage_!=town_walk_quest::Stage::Reported;
     }
-    sf::String experienceBody() const {
-        if(pashminaMode_){
-            if(questStage_==town_walk_quest::Stage::Available)return L"3 절벽 아래를 E로 조사하고 4 그루터기를\nE로 연 뒤 F로 살펴보고 와 줄래?";
-            if(questStage_==town_walk_quest::Stage::Reported)return L"절벽과 그루터기 이야기를 들려줘서 고마워!\n이번 접속의 내 의뢰를 마쳤어.";
-            if(questStage_==town_walk_quest::Stage::Ready)return L"두 곳의 이야기가 모두 준비됐구나!\n[Q]로 내게 체험 이야기를 들려줘.";
-            return sf::String(L"절벽 조사 ")+(flowerInspected_?L"완료":L"미완료")+L" / 그루터기 체험 "+(riverCompleted_?L"완료":L"미완료")+L"\nE: 조사 / F: 체험 · 돌아와 보고해 줘.";
-        }
-        if(questStage_==town_walk_quest::Stage::Available)return L"1 꽃길을 E로 조사하고 2 강가에서\nE를 연 뒤 F로 물결을 보고 와 줄래?";
-        if(questStage_==town_walk_quest::Stage::Reported)return L"꽃과 물결 이야기를 들려줘서 고마워!\n이번 접속의 체험 의뢰를 마쳤어.";
-        if(questStage_==town_walk_quest::Stage::Ready)return L"두 가지 이야기가 모두 준비됐구나!\n[Q]로 체험 이야기를 보고해 줘.";
-        return sf::String(L"꽃길 조사 ")+(flowerInspected_?L"완료":L"미완료")+L" / 강가 체험 "+(riverCompleted_?L"완료":L"미완료")+L"\nE: 조사 / F: 체험 · 돌아와 보고해 줘.";
+    sf::String experienceBody(int page=0) const {
+        return resident_dialogue::experience(pashminaMode_?101:100,questStage_,flowerInspected_,riverCompleted_,page);
+    }
+    sf::String bodyText() const {
+        if(!guideReply_.isEmpty())return guideReply_;
+        if(questResident() && experienceMode_)return experienceBody(state.page);
+        if(state.type==100)return resident_dialogue::walk(questStage_,questProgress_,state.page);
+        return resident_dialogue::greeting(state.type,state.page);
     }
     void showExperience(){questReply_=true;guideReply_=experienceBody();}
     bool takeQuestRequest(){const bool value=questRequested_;questRequested_=false;return value;}
     void showQuest(const town_walk_quest::State& quest,const field_discovery::Record& record) {
         questReply_=true;
-        if(quest.stage()==town_walk_quest::Stage::Reported) guideReply_=L"\uc774\uc57c\uae30\ub97c \ub4e4\ub824\uc918\uc11c \uace0\ub9c8\uc6cc!\n\uc774\ubc88 \uc811\uc18d\uc758 \uc0b0\ucc45 \uc758\ub8b0\ub97c \ub9c8\ucce4\uc5b4.";
-        else if(quest.stage()==town_walk_quest::Stage::Ready) guideReply_=L"\ub450 \uacf3\uc744 \ubaa8\ub450 \ub458\ub7ec\ubd24\uad6c\ub098!\n[Q]\ub85c \uc0b0\ucc45 \uc774\uc57c\uae30\ub97c \ubcf4\uace0\ud574 \uc918.";
-        else guideReply_=sf::String(L"1 Flower Walk / 2 Riverside Rest\n\ub2e4\ub140\uc628 \uacf3 ")+std::to_string(quest.progress(record))+L"/2, \ub3cc\uc544\uc640 \uc54c\ub824 \uc918. (\uc811\uc18d \uc911)";
+        guideReply_=resident_dialogue::walk(quest.stage(),quest.progress(record));
     }
     bool takeGuideRequest() {const bool value=guideRequested_;guideRequested_=false;return value;}
     void showGuide(const exploration_guidance::State& guide) {
@@ -65,9 +61,7 @@ public:
         else guideReply_=guide.active()?L"\ubaa8\ub4e0 \ud0d0\ud5d8 \uc9c0\uc810\uc744 \ub458\ub7ec\ubd24\uc5b4!\n\ucc9c\ucc9c\ud788 \uc26c\uc5c8\ub2e4\uac00 \ub610 \ub9cc\ub098.":L"\uc811\uc18d \uc0c1\ud0dc\ub97c \ud655\uc778\ud55c \ub4a4\n\ub2e4\uc2dc \uc774\uc57c\uae30\ud574 \uc918.";
     }
     static const wchar_t* line(int type,int page) {
-        const wchar_t* lines[3][2]={{L"\uc5b4\uc11c \uc640! \ud544\ub4dc\uc5d0\ub294 \ub2e4\uc12f \uac1c\uc758\n\ud0d0\ud5d8 \ud45c\uc2dd\uc774 \uc788\uc5b4.",L"R\ub85c \ub3cc\uc544\uc624\uace0 M\uc73c\ub85c \uc9c0\ub3c4\ub97c \ubd10.\n\uc0b0\ucc45 \ub4a4\uc5d0 \ub610 \uc774\uc57c\uae30\ud558\uc790!"},
-            {L"\uc624\ub298\uc740 \uaf43\uae38\uc744 \uac77\uace0 \uc2f6\uc5b4.\n\ub108\ub3c4 \ucc9c\ucc9c\ud788 \ub458\ub7ec\ubcf4\uc9c0 \uc54a\uc744\ub798?",L"W\ub85c \uc637\uc7a5\uc744 \uc5f4 \uc218 \uc788\uc5b4.\n\ub9c8\uc74c\uc5d0 \ub4dc\ub294 \ubaa8\uc2b5\uc73c\ub85c \uc0b0\ucc45\ud574 \ubd10."},{L"\ucfe8\ucfe8... \uc7a0\uae50 \uc26c\uc5c8\ub2e4 \uac00...\n\ub09c \uc5ec\uae30\uc11c \uae30\ub2e4\ub9b4\uac8c...",L"\uba40\ub9ac \ub2e4\ub140\uc654\uc73c\uba74 \uc26c\uc5b4\uc57c\uc9c0...\n\ubb34\ub9ac\ud558\uc9c0 \ub9d0\uace0 \ub3cc\uc544\uc640..."}};
-        return town_npcs::isResident(type) ? lines[type-100][page==1?1:0] : L"";
+        return resident_dialogue::greeting(type,page);
     }
     bool handle(const sf::Event& e,sf::Vector2f mouse,world_regions::Position p,const town_dialogue::Candidates& candidates,bool blocked,bool connected) {
         const bool wasOpen=visible();state.reconcile(p,candidates,connected);
@@ -119,13 +113,7 @@ public:
         if(questResident())text(target,font,L"\uc811\uc18d \uc911\n\uc7ac\uc811\uc18d \ucd08\uae30\ud654",{120,570,110,58},13);
         text(target,font,town_npcs::byType(state.type)->name,{245,455,400,30},23);
 text(target,font,guideReply_.isEmpty()?sf::String(std::to_string(state.page+1)+" / 2"):sf::String(questReply_?(experienceMode_?L"체험":L"\uc0b0\ucc45"):L"\uc548\ub0b4"),{690,460,80,24},16);
-        sf::String body=guideReply_.isEmpty()?sf::String(line(state.type,state.page)):guideReply_;
-        if(questResident() && experienceMode_ && guideReply_.isEmpty())body=experienceBody();
-        else if(state.type==100 && guideReply_.isEmpty()) {
-            if(questStage_==town_walk_quest::Stage::Available && state.page==0)body=L"\uaf43\uae38(1)\uacfc \uac15\uac00(2)\ub97c \ub458\ub7ec\ubcf4\uace0\n\ub3cc\uc544\uc640 \uc0b0\ucc45 \uc774\uc57c\uae30\ub97c \ub4e4\ub824\uc904\ub798?";
-            else if(questStage_==town_walk_quest::Stage::Ready)body=L"\ub450 \uacf3\uc744 \ubaa8\ub450 \ub458\ub7ec\ubd24\uad6c\ub098!\n[Q]\ub85c \uc0b0\ucc45 \uc774\uc57c\uae30\ub97c \ubcf4\uace0\ud574 \uc918.";
-            else if(questStage_==town_walk_quest::Stage::Reported)body=L"\uc0b0\ucc45 \uc774\uc57c\uae30\ub97c \ub4e4\ub824\uc918\uc11c \uace0\ub9c8\uc6cc!\n\uc774\ubc88 \uc811\uc18d\uc758 \uc758\ub8b0\ub97c \ub9c8\ucce4\uc5b4.";
-        }
+        const auto body=bodyText();
         text(target,font,body,{245,495,525,58},21);
         if(questResident()) {
             auto label=questStage_==town_walk_quest::Stage::Available?sf::String(L"[Q] \uc0b0\ucc45 \uc758\ub8b0 \ubc1b\uae30 (\ubcf4\uc0c1 \uc5c6\uc74c)"):
