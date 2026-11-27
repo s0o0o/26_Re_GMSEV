@@ -2,6 +2,7 @@
 #include "../TP_2023192003_CLIENT/client_sample/background_blur.hpp"
 #include <cassert>
 #include <iostream>
+#include "../TP_2023192003_CLIENT/client_sample/display_layout.hpp"
 
 int main() {
     HamsterCustomizer customizer;
@@ -134,5 +135,28 @@ int main() {
     customizer.handleEvent(next,inputWindow);
     assert(customizer.selectedCharacter() == 0);
     assert(&customizer.texture(0,0,0,255) == &customizer.texture(0));
-    std::cout << "Customizer previews and palette checks passed.\n";
+    for(std::uint8_t kind=0;kind<2;++kind)for(std::uint8_t fur=0;fur<5;++fur)for(std::uint8_t eyes=0;eyes<3;++eyes)for(std::uint8_t scarf=0;scarf<3;++scarf){
+        const auto grey=customizer.inactiveTexture(fur,eyes,scarf,kind).copyToImage();const auto normal=customizer.texture(fur,eyes,scarf,kind).copyToImage();
+        for(unsigned y=0;y<48;++y)for(unsigned x=0;x<192;++x){const auto g=grey.getPixel(x,y);assert(g.r==g.g && g.g==g.b && g.a<=normal.getPixel(x,y).a);}
+    }
+    sf::Image decorations;assert(decorations.loadFromFile("TP_2023192003_CLIENT/client_sample/assets/maps/region-names-source.png"));const auto cameo=customization_layout::cameoCrop();unsigned facePixels=0;
+    for(int y=0;y<cameo.height;++y)for(int x=0;x<cameo.width;++x){const auto p=decorations.getPixel(cameo.left+x,cameo.top+y);if(x==0 || y==0 || x==cameo.width-1 || y==cameo.height-1)assert(p.a<=16);if(p.a>16)++facePixels;}assert(facePixels>300);
+    assert(HamsterCustomizer::idleOffset(0,0)!=HamsterCustomizer::idleOffset(.4f,0));
+    inputWindow.create(sf::VideoMode(900,800),"Customizer layout regression",sf::Style::None);inputWindow.setVisible(false);
+    for(auto size:{sf::Vector2u{900,800},sf::Vector2u{1280,720},sf::Vector2u{800,900}}){
+        inputWindow.setSize(size);const auto fit=display_layout::fit(size.x,size.y);sf::View view({0,0,900,800});view.setViewport({fit.left/size.x,fit.top/size.y,fit.width/size.x,fit.height/size.y});inputWindow.setView(view);
+        auto click=[&](sf::FloatRect r){sf::Event e{};e.type=sf::Event::MouseButtonPressed;e.mouseButton.button=sf::Mouse::Left;const auto pixel=inputWindow.mapCoordsToPixel({r.left+r.width/2,r.top+r.height/2});e.mouseButton.x=pixel.x;e.mouseButton.y=pixel.y;customizer.handleEvent(e,inputWindow);};
+        for(int kind=0;kind<2;++kind){click(customization_layout::character(kind));assert(customizer.selectedCharacter()==kind);click(customization_layout::preview(1-kind));assert(customizer.selectedCharacter()==1-kind);click(customization_layout::character(kind));
+            for(int fur=0;fur<5;++fur){click(customization_layout::color(fur));assert(customizer.selected()==fur);}assert(!customization_layout::colorHit(0,{256,402}));
+            for(int i=0;i<3;++i){click(customization_layout::option(i,0));assert(customizer.selectedEyes()==i);click(customization_layout::option(i,1));assert(customizer.selectedScarf()==i);}
+            click(customization_layout::arrow(0,1));assert(customizer.selectedEyes()==0);click(customization_layout::arrow(0,0));assert(customizer.selectedEyes()==2);
+            click(customization_layout::arrow(1,1));assert(customizer.selectedScarf()==0);click(customization_layout::arrow(1,0));assert(customizer.selectedScarf()==2);
+            click(customization_layout::color(0));click(customization_layout::option(0,0));click(customization_layout::option(0,1));
+            sf::RenderTexture rendered;assert(rendered.create(size.x,size.y));rendered.setActive(true);rendered.resetGLStates();rendered.setView(view);rendered.clear();customizer.drawAt(rendered,font,0);rendered.display();
+            const auto still=rendered.getTexture().copyToImage();const auto panelPoint=rendered.mapCoordsToPixel({90,400});assert(still.getPixel(panelPoint.x,panelPoint.y)==sf::Color(255,248,228));const auto lit=rendered.mapCoordsToPixel({kind==0?350.f:550.f,230});const auto unlit=rendered.mapCoordsToPixel({kind==0?550.f:350.f,230});assert(still.getPixel(lit.x,lit.y)!=sf::Color(255,248,228) && still.getPixel(unlit.x,unlit.y)==sf::Color(255,248,228));assert(still.saveToFile("build/tests/customizer90-"+std::to_string(kind)+"-"+std::to_string(size.x)+"x"+std::to_string(size.y)+".png"));
+            rendered.clear();customizer.drawAt(rendered,font,.4f);rendered.display();const auto moved=rendered.getTexture().copyToImage();unsigned differences=0;for(unsigned y=0;y<size.y;++y)for(unsigned x=0;x<size.x;++x)if(still.getPixel(x,y)!=moved.getPixel(x,y))++differences;assert(differences>20);
+            if(size.x==900)assert(moved.saveToFile("build/tests/customizer90-idle-"+std::to_string(kind)+".png"));
+        }
+    }
+    inputWindow.close();std::cout << "Customizer previews/palette/90 grayscale/3-size clicks/arrows/circle/dual idle PASS.\n";
 }

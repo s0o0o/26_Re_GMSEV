@@ -161,6 +161,7 @@
     <ClInclude Include="loading_screen.hpp" />
     <ClInclude Include="combat_hud.hpp" />
     <ClInclude Include="..\..\shared\combat_rules.hpp" />
+    <ClInclude Include="customizer_view.inl" />
     <ClInclude Include="hud_menu_icons.hpp" />
     <ClInclude Include="clubhouse_renderer.hpp" />
     <ClInclude Include="town_npc_renderer.hpp" />

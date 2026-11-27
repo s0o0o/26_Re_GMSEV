@@ -30,9 +30,9 @@ int main(){const auto root=std::filesystem::current_path();sf::Font font;assert(
         }
         const auto card=profile_layout::monsterSlot(0);PixelText enemyValue("32767",font,20);leftText(enemyValue,{card.left+130,card.top+2,150,32});const auto enemyInk=enemyValue.raster(out).getGlobalBounds();const auto enemyAnchor=out.mapCoordsToPixel({card.left+130,card.top+2});assert(std::abs(enemyInk.left-enemyAnchor.x)<=1 && enemyInk.width<150*fit.width/900+1);++checks;
         PixelText normalName("Ham",font,profile_layout::valueTextSize);leftText(normalName,profile_layout::nameSlot());if(size.x==900)assert(normalName.raster(out,profile_layout::selfStates()).getCharacterSize()==32);++checks;
-        PixelText close(L"\uB2EB\uAE30",font,customization_layout::buttonTextSize),done(L"\uCEE4\uC2A4\uD130\uB9C8\uC774\uC9D5 \uC644\uB8CC",font,customization_layout::buttonTextSize);
+        PixelText close(L"\uB2EB\uAE30",font,customization_layout::buttonTextSize),done(L"\uC644\uB8CC",font,customization_layout::buttonTextSize);
         centerText(close,customization_layout::button(0));centerText(done,customization_layout::button(1));assert(close.raster(out).getCharacterSize()==done.raster(out).getCharacterSize());
-        for(int index=0;index<2;++index){const auto button=customization_layout::button(index);assert(button.contains(button.left+button.width/2,button.top+button.height/2));assert(!button.contains(button.left+10,620));assert(button.top>480 && button.top+button.height<550);}
+        for(int index=0;index<2;++index){const auto button=customization_layout::button(index);assert(button.contains(button.left+button.width/2,button.top+button.height/2));assert(!button.contains(button.left+10,620));assert(button.top>650 && button.top+button.height<760);}
         assert(!customization_layout::button(0).intersects(customization_layout::button(1)));out.draw(close);out.draw(done);++checks;
         out.display();assert(out.getTexture().copyToImage().saveToFile((root/("build/tests/pixel-text-roles-"+std::to_string(size.x)+"x"+std::to_string(size.y)+".png")).string()));
     }

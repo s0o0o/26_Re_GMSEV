@@ -12,6 +12,9 @@ public:
     bool setBackdrop(const sf::Texture& texture);
     void handleEvent(const sf::Event& event, const sf::RenderWindow& window);
     void draw(sf::RenderTarget& target, const sf::Font& font) const;
+    void drawAt(sf::RenderTarget& target,const sf::Font& font,float seconds) const;
+    static int idleOffset(float seconds,int kind){const int phase=static_cast<int>((seconds+kind*.23f)*3.f)%4;return phase==1?-2:0;}
+    const sf::Texture& inactiveTexture(std::uint8_t color,std::uint8_t eyes,std::uint8_t scarf,std::uint8_t kind)const;
     void drawBackdrop(sf::RenderTarget& target) const;
     const sf::Texture& texture(std::uint8_t color, std::uint8_t eyes = 0, std::uint8_t scarf = 0, std::uint8_t kind = 0) const;
     const sf::Texture& worldTexture(std::uint8_t color, std::uint8_t eyes = 0, std::uint8_t scarf = 0, std::uint8_t kind = 0) const;
@@ -22,6 +25,9 @@ public:
 private:
     std::array<sf::Texture, HAMSTER_CHARACTER_APPEARANCES> textures_;
     std::array<sf::Texture, HAMSTER_CHARACTER_APPEARANCES> worldTextures_;
+    std::array<sf::Texture, HAMSTER_CHARACTER_APPEARANCES> inactiveTextures_;
+    sf::Texture decorations_;
+    sf::Clock previewClock_;
     std::array<std::array<sf::Texture, 3>, HAMSTER_CHARACTER_KINDS> scarfIcons_;
     std::uint8_t selected_ = 0;
     std::uint8_t eyes_ = 0, scarf_ = 0;
