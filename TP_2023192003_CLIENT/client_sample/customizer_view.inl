@@ -24,7 +24,7 @@ const sf::Texture& HamsterCustomizer::inactiveTexture(std::uint8_t color,std::ui
 void HamsterCustomizer::draw(sf::RenderTarget& target,const sf::Font& font)const{drawAt(target,font,previewClock_.getElapsedTime().asSeconds());}
 void HamsterCustomizer::drawAt(sf::RenderTarget& target,const sf::Font& font,float seconds)const{
     drawBackdrop(target);dotBox(target,{70,80,760,680},{255,248,228});
-    label(target,font,L"\uB2F9\uC2E0\uC758 \uD584\uC2A4\uD130\uB97C \uCEE4\uC2A4\uD130\uB9C8\uC774\uC9D5 \uD558\uC138\uC694",{110,108,680,36},21);
+    label(target,font,L"\uB2F9\uC2E0\uC758 \uD584\uC2A4\uD130\uB97C \uCEE4\uC2A4\uD130\uB9C8\uC774\uC9D5 \uD558\uC138\uC694",{110,108,680,36},26);
     if(!loaded_){label(target,font,L"\uCE90\uB9AD\uD130\uB97C \uBD88\uB7EC\uC62C \uC218 \uC5C6\uC5B4\uC694",{110,260,680,36},24);return;}
     const auto decor=[&](sf::IntRect crop,float x,float y,float scale){sf::Sprite sprite(decorations_,crop);sprite.setPosition(x,y);sprite.setScale(scale,scale);target.draw(sprite);};
     for(auto p:{sf::Vector2f{97,55},{45,173},{715,51},{791,75},{45,727},{511,729},{797,729}})decor(customization_layout::sunflowerCrop(),p.x,p.y,3);
@@ -45,7 +45,7 @@ void HamsterCustomizer::drawAt(sf::RenderTarget& target,const sf::Font& font,flo
     const wchar_t* titles[]={L"\uD138",L"\uB208",L"\uC561\uC138\uC11C\uB9AC"};
     for(int row=0;row<3;++row){const float y=390.f+92*row;sf::RectangleShape band({680,72});band.setPosition(110,y);band.setFillColor({45,37,26});target.draw(band);
         const float dividerX=customization_layout::optionContentLeft-2;
-        sf::RectangleShape divider({2,56});divider.setPosition(dividerX,y+8);divider.setFillColor({255,248,228});target.draw(divider);label(target,font,titles[row],{110,y+8,dividerX-110,56},24,{255,248,228});}
+        sf::RectangleShape divider({2,56});divider.setPosition(dividerX,y+8);divider.setFillColor({255,248,228});target.draw(divider);label(target,font,titles[row],{110,y+8,dividerX-110,56},21,{255,248,228});}
     for(int i=0;i<5;++i){const auto r=customization_layout::color(i);const sf::Vector2f c{r.left+24,r.top+24};
         dotDisc(target,c,24,i==selected_?sf::Color(255,235,177):sf::Color(110,88,58));dotDisc(target,c,20,character_==1 && i==0?sf::Color(255,248,232):palette[i]);
         if(i==selected_){sf::RectangleShape marker({12,4});marker.setPosition(c.x-6,453);marker.setFillColor({255,235,177});target.draw(marker);}}

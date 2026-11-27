@@ -1092,6 +1092,7 @@ void drawCustomizationScreen(sf::RenderTarget& window) {
         window.draw(button);
         PixelText text(i == 0 ? L"닫기" : (connecting ? L"연결 중" : L"완료"),gameFont(),customization_layout::buttonTextSize);
         text.setFillColor(sf::Color(72,46,37));
+        text.useExactPixelSize();
         centerText(text,button.getGlobalBounds());
         window.draw(text);
     }

@@ -11,6 +11,7 @@ sf::FloatRect option(int i, float y) { return customization_layout::option(i,y==
 void label(sf::RenderTarget& target, const sf::Font& font, const sf::String& text,
     sf::FloatRect area, unsigned size, sf::Color color = sf::Color(72, 46, 37)) {
     PixelText t(text, font, size);
+    t.useExactPixelSize();
     centerText(t, area);
     t.setFillColor(color);
     target.draw(t);

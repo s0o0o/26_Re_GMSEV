@@ -1,7 +1,7 @@
 #pragma once
 #include <SFML/Graphics.hpp>
 namespace customization_layout {
-inline constexpr unsigned buttonTextSize=18;
+inline constexpr unsigned buttonTextSize=21;
 inline sf::FloatRect button(int index){return {index==0?110.f:650.f,688,140,48};}
 inline sf::FloatRect status(){return {110,652,680,28};}
 inline sf::FloatRect character(int index){return {index==0?290.f:490.f,170,120,44};}
