@@ -44,3 +44,6 @@ packages/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Generated native design-review captures (surface briefs remain tracked)
+.impeccable/review/

@@ -1087,17 +1087,17 @@ void drawCustomizationScreen(sf::RenderTarget& window) {
     const bool connecting = loginFlow.stage() == GAMESTATE::ConnectingScreen;
     for (int i=0;i<2;++i) {
         const auto area=customization_layout::button(i); sf::RectangleShape button({area.width,area.height});
-        button.setPosition(area.left,area.top); button.setOutlineColor({130,86,54}); button.setOutlineThickness(2);
+        button.setPosition(area.left,area.top); button.setOutlineColor({130,86,54}); button.setOutlineThickness(3);
         button.setFillColor(connecting ? sf::Color(140,140,140) : (i == 0 ? sf::Color(255,248,228) : sf::Color(237,193,107)));
         window.draw(button);
-        PixelText text(i == 0 ? L"닫기" : (connecting ? L"연결 중" : L"커스터마이징 완료"),gameFont(),customization_layout::buttonTextSize);
+        PixelText text(i == 0 ? L"닫기" : (connecting ? L"연결 중" : L"완료"),gameFont(),customization_layout::buttonTextSize);
         text.setFillColor(sf::Color(72,46,37));
         centerText(text,button.getGlobalBounds());
         window.draw(text);
     }
     PixelText status(fromUtf8(loginStatus.c_str()),gameFont(),19);
-    status.setFillColor(sf::Color::White);
-    centerText(status,{160,680,580,48});
+    status.setFillColor({72,46,37});
+    centerText(status,customization_layout::status());
     window.draw(status);
 }
 

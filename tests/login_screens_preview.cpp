@@ -133,7 +133,12 @@ int main() {
         frame.display();
         assert(frame.getTexture().copyToImage().saveToFile((root / ("build/tests/loading-phase-"+std::to_string(i)+".png")).string()));
     }
-    failLogin("Offline test: retry is available.");
+    const sf::String errorMessage=L"\uC11C\uBC84 \uC751\uB2F5\uC774 \uC62C\uBC14\uB974\uC9C0 \uC54A\uC544\uC694. \uD504\uB85C\uADF8\uB7A8 \uBC84\uC804\uC744 \uD655\uC778\uD574 \uC8FC\uC138\uC694.";
+    const auto errorUtf8=toUtf8(errorMessage);failLogin(errorUtf8.c_str());
+    frame.resetGLStates();frame.clear();drawCustomizationScreen(frame);frame.display();assert(frame.getTexture().copyToImage().saveToFile((root/"build/tests/customizer90-error.png").string()));
+    PixelText errorText(errorMessage,gameFont(),19);centerText(errorText,customization_layout::status());const auto errorRaster=errorText.raster(frame);const auto errorBounds=errorRaster.getGlobalBounds();assert(errorText.getString()==errorMessage && errorRaster.getString()==errorMessage);
+    const auto statusArea=customization_layout::status();assert(errorBounds.left>=statusArea.left && errorBounds.left+errorBounds.width<=statusArea.left+statusArea.width && errorBounds.top>=statusArea.top && errorBounds.top+errorBounds.height<=statusArea.top+statusArea.height);
+    for(int i=0;i<2;++i){auto button=customization_layout::button(i);button.left-=3;button.top-=3;button.width+=6;button.height+=6;assert(!statusArea.intersects(button));}assert(statusArea.top>646);
     assert(loginFlow.stage() == GAMESTATE::CustomizeScreen);
     assert(hamsterCustomizer().selectedCharacter() == 1);
     assert(inputNickname == sf::String(L"\uD584\uCC0C"));

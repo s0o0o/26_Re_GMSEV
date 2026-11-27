@@ -14,9 +14,10 @@ int main() {
         window.setSize(size); WindowDisplay::resize(window);
         const auto actual=window.getSize();
         const auto fit=display_layout::fit(actual.x,actual.y);
-        const sf::Vector2i pixel(static_cast<int>(fit.left+540*fit.scale),static_cast<int>(fit.top+135*fit.scale));
+        const auto tab=customization_layout::character(1);const float centerX=tab.left+tab.width/2,centerY=tab.top+tab.height/2;
+        const sf::Vector2i pixel(static_cast<int>(fit.left+centerX*fit.scale),static_cast<int>(fit.top+centerY*fit.scale));
         const auto logical=window.mapPixelToCoords(pixel);
-        assert(std::abs(logical.x-540)<3 && std::abs(logical.y-135)<3);
+        assert(std::abs(logical.x-centerX)<3 && std::abs(logical.y-centerY)<3);
         sf::Event click{}; click.type=sf::Event::MouseButtonPressed; click.mouseButton.button=sf::Mouse::Left;
         click.mouseButton.x=pixel.x; click.mouseButton.y=pixel.y;
         assert(!display.handle(click,window)); customizer.handleEvent(click,window); assert(customizer.selectedCharacter()==1);
@@ -24,7 +25,7 @@ int main() {
         auto view=window.getView(); // Same production view, but render at the requested output size.
         const auto renderFit=display_layout::fit(size.x,size.y);
         view.setViewport({renderFit.left/size.x,renderFit.top/size.y,renderFit.width/size.x,renderFit.height/size.y});
-        render.setView(view); render.clear(sf::Color(25,20,18)); customizer.draw(render,font); render.display();
+        render.resetGLStates();render.setView(view); render.clear(sf::Color(25,20,18)); customizer.draw(render,font); render.display();
         assert(render.getTexture().copyToImage().saveToFile("build/tests/display-"+std::to_string(size.x)+"x"+std::to_string(size.y)+".png"));
     }
     window.setSize({960,720}); window.setPosition({40,40}); WindowDisplay::resize(window);
