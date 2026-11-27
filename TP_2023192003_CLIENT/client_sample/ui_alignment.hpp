@@ -26,5 +26,6 @@ inline void leftText(sf::Text& text,const sf::FloatRect& area){
 
 // The name slot follows the actual animation frame, not the map tile origin.
 inline sf::FloatRect npcNameArea(const sf::FloatRect& spriteBounds){
-    return {spriteBounds.left,spriteBounds.top-24.f,(std::max)(160.f,spriteBounds.width),20.f};
+    const float width=(std::max)(160.f,spriteBounds.width);
+    return {spriteBounds.left+(spriteBounds.width-width)/2.f,spriteBounds.top-24.f,width,20.f};
 }

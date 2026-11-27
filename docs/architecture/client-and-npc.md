@@ -71,6 +71,8 @@ ClubhouseRenderer의 FieldRenderer는 shared 청크 지형을 읽어 가시 타�
 
 ## #85 커마 한글과 원본 지역명·프로필
 
+#89 최종 정리: npcNameArea는 실제 프레임 bounds 중심을 슬롯 중심으로 잡으며 주민/적의 머리 위 이름은 centerText를 사용한다. 본인·적 프로필 값 왼쪽 정렬은 바꾸지 않는다. 지도/수첩 메뉴는 새 제공 지도.png/찾기.png 원본을 쓴다. 시스템 UI 안내에서 중점 문자를 제거하며 사용자 입력은 필터링하지 않는다. [최종 명세](../specs/portfolio-ui-final.md)와 [성능 우선 큐](../work-backlog.md)를 참조한다.
+
 #88 HUD 메뉴: hud_menu_icons.hpp의 캐시는 제공 원본3장을 한 번 읽고 알파16초과 경계+2px를 기록한다. draw는 같은 crop/비율/nearest를 사용해 사각형 배경 없이 그리며 짧은 한글·단축키만 표시한다. FieldMapPanel/WardrobePanel/FieldJournalPanel의 entry와 draw는 같은 hud_menu::entry를 참조한다. 지도/옷장 slot은 (752,124,128,108), 수첩은 (752,246,128,108)이다. 기존 지역 조건/모달 입력 차단은 유지하고 다른 모달 위에 커진 진입 아이콘을 다시 그리지 않는다. 가방 아이콘은 탐험 수첩이지 신규 아이템 인벤토리가 아니다. [명세](../specs/image-hud-menu.md).
 
 #87 보정: 본인 값은 valueTextSize32와 높이32 슬롯을 사용하며 왼쪽 정렬한다. 라벨과 값 사이 간격도 확보한다. 적 카드는300×70/행간76으로 소폭 확대하고 값은20px 요청/왼쪽 정렬로 원본 라벨 비율에 맞춘다. 긴 값은 PixelText 영역 fit을 유지한다. 채팅 기본 숨김과 입력 경계는 [채팅 구조](chat.md) 및 [명세](../specs/chat-hidden-profile-type.md)에 연결한다.

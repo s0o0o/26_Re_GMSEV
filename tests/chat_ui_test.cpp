@@ -17,6 +17,7 @@ int main(){
     chatPanel().reset();chatPanel().place(1,true);assert(!chatPanel().visible);
     sf::Event hiddenClick{};hiddenClick.type=sf::Event::MouseButtonReleased;hiddenClick.mouseButton.button=sf::Mouse::Left;assert(!handleChatInput(hiddenClick,{30,chatPanel().bounds().top+10}));assert(!chatPanel().visible);
     sf::RenderTexture hidden;assert(hidden.create(900,800));hidden.clear(sf::Color::Magenta);chatPanel().receive("Ham","hidden");chatPanel().draw(hidden,gameFont(),true);hidden.display();auto hiddenImage=hidden.getTexture().copyToImage();for(unsigned y=0;y<800;++y)for(unsigned x=0;x<900;++x)assert(hiddenImage.getPixel(x,y)==sf::Color::Magenta);assert(!chatPanel().visible);chatPanel().reset();
+    chatPanel().visible=true;hidden.clear(sf::Color::Magenta);chatPanel().place(1,true);chatPanel().draw(hidden,gameFont(),true);hidden.display();const auto placeholderImage=hidden.getTexture().copyToImage();unsigned palePixels=0;for(unsigned y=0;y<800;++y)for(unsigned x=0;x<900;++x)if(placeholderImage.getPixel(x,y)==sf::Color(130,108,84))++palePixels;assert(palePixels>20);assert(placeholderImage.saveToFile((root/"build/tests/chat-placeholder89.png").string()));chatPanel().visible=false;
     assert(key(sf::Keyboard::Tab) && isChatMode && chatPanel().visible);key(sf::Keyboard::Tab);assert(isChatMode);key(sf::Keyboard::Tab,true);
     text(0xac00);text(0xb098);text(8);assert(chatPanel().draft()==u8"가");
     for(int i=0;i<50;++i)text(0xac00);assert(chatPanel().draft().size()==117);text(8);assert(chatPanel().draft().size()==114);
