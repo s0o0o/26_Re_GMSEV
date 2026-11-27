@@ -112,6 +112,8 @@
 - [세션 종료·재접속과 월드 이벤트](specs/session-world-lifecycle.md): 첫 사후 적용 사례. 구현된 동작과 미검증 네트워크 수명 경계를 분리한다.
 # 최종 의뢰 사용성 경계
 
+[#89 포트폴리오 UI 최종 정리](specs/portfolio-ui-final.md): NPC 가운데 이름·새 아이콘·시스템 중점 제거·채팅 placeholder, 이후 성능 중심 방침.
+
 [#88 이미지 HUD 메뉴](specs/image-hud-menu.md): 제공 지도·옷장·가방 아트, 알파 경계 크롭, 공통 draw/hit 슬롯과 기존 지역/모달 경계.
 
 [#87 채팅 기본 숨김·프로필](specs/chat-hidden-profile-type.md): 명시적 열기, 숨김 수신·입력 경계, 본인/적 값 크기와 왼쪽 앵커.

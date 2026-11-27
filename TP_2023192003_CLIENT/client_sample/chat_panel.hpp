@@ -84,14 +84,14 @@ public:
             else if(cp>=32 && !(cp>=127 && cp<=159) && cp!=0x2028 && cp!=0x2029 && cp<=0x10ffff && !(cp>=0xd800 && cp<=0xdfff)) {
                 auto bytes=sf::String(cp).toUtf8();std::string add(bytes.begin(),bytes.end());
                 if(draft_.size()+add.size()<=chat_rules::maxBytes)draft_+=add;
-                else notice_=L"최대 119바이트 · 지우고 입력해 줘";
+                else notice_=L"최대 119바이트 지우고 입력해 줘";
             }
         }
         if(e.type==sf::Event::KeyPressed && e.key.code==sf::Keyboard::Enter) {
             if(!enterDown_ && chat_rules::valid(draft_)) {
                 if(now<nextSend_)notice_=L"잠깐! 0.5초 뒤에 보내 줘";
                 else if(send(draft_)){nextSend_=now+500;draft_.clear();editing=false;notice_.clear();}
-                else notice_=L"전송 불가 · 연결을 확인해 줘";
+                else notice_=L"전송 불가 연결을 확인해 줘";
             }
             enterDown_=true;
         }
@@ -100,20 +100,20 @@ public:
     void draw(sf::RenderTarget& out,const sf::Font& font,bool connected)const {
         if(!visible)return;
         auto box=[&](sf::FloatRect r,sf::Color color){sf::RectangleShape shape({r.width,r.height});shape.setPosition(r.left,r.top);shape.setFillColor(color);shape.setOutlineColor({122,81,50});shape.setOutlineThickness(1);out.draw(shape);};
-        auto text=[&](sf::String s,sf::FloatRect r,unsigned size){PixelText t(s,font,size);t.setFillColor({72,46,37});placeLine(t,r);out.draw(t);};
+        auto text=[&](sf::String s,sf::FloatRect r,unsigned size,sf::Color color=sf::Color(72,46,37)){PixelText t(s,font,size);t.setFillColor(color);placeLine(t,r);out.draw(t);};
         box(bounds(),{255,248,228,242});
         if(offset_) {
-            text(sf::String(L"이전 기록 · 새 메시지 ")+std::to_string(unread_),{25,y_+5,245,20},14);
+            text(sf::String(L"이전 기록 새 메시지 ")+std::to_string(unread_),{25,y_+5,245,20},14);
             box({283,y_+3,82,22},{242,215,159});text(L"최신 / End",{288,y_+5,72,18},12);
-        } else text(connected?L"지역 채팅 · 119B · Tab 입력 / P 프로필":L"지역 채팅  ·  연결 끊김",{25,y_+5,340,20},14);
-        if(lines_.empty())text(L"같은 지역의 친구들과 이야기해 봐!",{25,y_+48,340,24},14);
+        } else text(connected?L"지역 채팅":L"연결이 끊겼어요",{25,y_+5,340,20},14);
         const auto content=rows();const auto end=content.size()-(std::min)(offset_,content.size());const auto start=end>5?end-5:0;
         for(std::size_t i=start;i<end;++i)text(content[i],{25,y_+29+20.f*(i-start),340,18},15);
         box({24,y_+132,342,32},editing?sf::Color(242,215,159):sf::Color(255,248,228));
-        sf::String input=editing?sf::String::fromUtf8(draft_.begin(),draft_.end()):sf::String(L"휠: 이전 기록 / Tab·클릭: 입력");
+        const bool placeholder=draft_.empty() && notice_.isEmpty();
+        sf::String input=editing?sf::String::fromUtf8(draft_.begin(),draft_.end()):sf::String{};
         if(editing){const auto chunks=wrap(input);if(chunks.size()>1)input=sf::String(L"…")+chunks.back();}
-        if(editing && draft_.empty())input=L"입력 · Enter 전송 / Esc 취소";
+        if(placeholder)input=L"\uCC44\uD305\uC744 \uC785\uB825\uD558\uC138\uC694.";
         if(!notice_.isEmpty())input=notice_;
-        text(input,{31,y_+136,328,24},14);
+        text(input,{31,y_+136,328,24},14,placeholder?sf::Color(130,108,84):sf::Color(72,46,37));
     }
 };

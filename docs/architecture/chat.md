@@ -33,4 +33,6 @@ S2C_P_CHAT는 bounded decode 후 알려진 avatar/players 이름과3초 월드 �
 재현: x64 Native Tools Prompt의저장소루트에서 `tests/build-chat-input-probe.cmd`로빌드한뒤 `build/tests/chat_input_probe.exe`를연다. 이창은게임로그인/실제계정/DB를사용하지않는다.
 # #87 기본 숨김
 
+#89 빈 입력: 채팅 기본 숨김은 유지한다. 열어 둔 빈 입력칸은 ‘채팅을 입력하세요.’를 연한 갈색(130,108,84)으로 표시한다. 실제 입력·오류는 기존 진한색이며 수신/발신 데이터는 변경하지 않는다. 시스템 안내의 중점/빈 채팅 군더더기 안내만 제거했다.
+
 ChatPanel의 visible은 초기/리셋 false다. draw는 숨김이면 즉시 반환하고 receive는 기록만 갱신한다. 숨김 포인터/휠/이력 키는 소비하지 않는다. Tab으로 입력을 열면 visible도 켜며 입력 중 Tab/Escape는 숨긴다. 전송 후에는 열어둔 이력을 유지하고 다시 Tab으로 입력할 수 있다. P 프로필 토글은 숨김 상태에서도 유지한다. 채팅 기능/서버 전달·기록 제한은 제거하지 않았다.

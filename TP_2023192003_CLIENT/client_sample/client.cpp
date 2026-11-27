@@ -246,7 +246,7 @@ public:
 		if (m_mess_end_time < chrono::system_clock::now()) {
 			if (id != g_myid) {
                 if(id>=0 && id<MAX_USER) centerText(m_name,{rx-56.f,ry-51.f,160.f,20.f});
-                else leftText(m_name,npcNameArea(m_sprite.getGlobalBounds()));
+                else centerText(m_name,npcNameArea(m_sprite.getGlobalBounds()));
 				target.draw(m_name);
 			}
 		}
