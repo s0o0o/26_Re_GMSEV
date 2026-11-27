@@ -2,6 +2,12 @@
 
 갱신: 2026-11-16, #52. [구조 입구](README.md). 별도 콘솔 실행기가 아니라 기존 OpenGL/IOCP 프로그램의 현재 구조다.
 
+## #92 격리 실행
+
+`tests/build-isolated-gui-load.cmd`를 x64 Native Tools에서 빌드한 뒤 `tools/run-isolated-gui-load.ps1 -Clients 301`로 실행한다. 별도 서버는 실제 IOCP 워커를 쓰되 ODBC 구현을 링크하지 않고 127.0.0.1:33092에만 바인딩한다. DB 함수 대역은 고정 초기값을 돌려주고 저장을 영속화하지 않는다. 기존 GUI는 명시적 격리 모드에서 준비 이벤트를 확인한 후 이 포트로만 접속한다. 실제 DB용 기본 300 제한은 그대로다.
+
+격리 실행은 지연에 따른 자동 접속 중단·클라이언트 해제를 끄며 접속 간격은 기존 50ms를 유지한다. 시도 수에 맞춰 종료 예산을 잡는다. 내부 수용 설정 상한 10,000은 실제 검증된 최대치가 아니다. 스크립트는 자신이 만든 프로세스만 정리하며 전체 서버 graceful drain을 검증하는 것은 아니다.
+
 ## 소스와 상태
 
 - [DrawModule.cpp](../../stress_test/STRESS_TEST/DrawModule.cpp): WinMain에서 OpenGL 창을 만들고 메시지/그리기 루프를 실행한다. NetworkRunFinished()가 되거나 사용자가 종료하면 ShutdownNetwork()를 먼저 호출하고 창을 해제한다. 실패는 종료코드2, 성공은0이다. main도 WinMain 결과를 전달한다.

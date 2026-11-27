@@ -67,6 +67,7 @@ atomic_int client_to_close;
 atomic_int active_clients;
 atomic_int accepted_logins{0}, rejected_logins{0}, closed_sockets{0}, transport_errors{0};
 int attempt_limit = DEFAULT_LOAD_TEST_ATTEMPTS;
+static bool isolatedLoad=false;
 int account_start=0;
 std::recursive_mutex stateMutex;
 std::atomic<bool> running{true},runFinished{false},runPassed{false};
@@ -327,7 +328,7 @@ void Adjust_Number_Of_Client()
 	if (ACCEPT_DELY * delay_multiplier > duration_cast<milliseconds>(duration).count()) return;
 
 	int t_delay = global_delay;
-	if (DELAY_LIMIT2 < t_delay) {
+	if (!isolatedLoad && DELAY_LIMIT2 < t_delay) {
 		if (true == increasing) {
 			max_limit = active_clients;
 			increasing = false;
@@ -340,7 +341,7 @@ void Adjust_Number_Of_Client()
 		return;
 	}
 	else
-		if (DELAY_LIMIT < t_delay) {
+		if (!isolatedLoad && DELAY_LIMIT < t_delay) {
 			delay_multiplier = 10;
 			return;
 		}
@@ -356,7 +357,7 @@ void Adjust_Number_Of_Client()
 	SOCKADDR_IN ServerAddr;
 	ZeroMemory(&ServerAddr, sizeof(SOCKADDR_IN));
 	ServerAddr.sin_family = AF_INET;
-	ServerAddr.sin_port = htons(GAME_PORT);
+	ServerAddr.sin_port = htons(isolatedLoad?isolated_gui_load::port:GAME_PORT);
 	ServerAddr.sin_addr.s_addr = inet_addr("127.0.0.1");
 
 
@@ -411,7 +412,7 @@ void Test_Thread()
         if(active_clients==attempt_limit && accepted_logins==attempt_limit && hold==high_resolution_clock::time_point{}) {
             hold=now; std::cout<<"[GUI] HOLD active="<<active_clients<<" seconds=15"<<std::endl;
         }
-        if((hold!=high_resolution_clock::time_point{} && now-hold>=15s) || now-began>=60s) {
+        if((hold!=high_resolution_clock::time_point{} && now-hold>=15s) || now-began>=(isolatedLoad ? seconds(45+(attempt_limit+19)/20) : 60s)) {
             runPassed=active_clients==attempt_limit && accepted_logins==attempt_limit && rejected_logins==0 && transport_errors==0 && moved_clients==attempt_limit && hold!=high_resolution_clock::time_point{} && now-hold>=15s;
             runFinished=true; return;
         }
@@ -445,7 +446,13 @@ void InitializeNetwork()
     std::free(configuredLimit);
     char* confirmation=nullptr; char* configuredStart=nullptr;
     _dupenv_s(&confirmation,&length,"GMSEV_GUI_CONFIRM"); _dupenv_s(&configuredStart,&length,"GMSEV_GUI_ACCOUNT_START");
-    const bool approved=approvedGuiRange(confirmation,configuredStart,attempt_limit,account_start);
+    char* isolatedMode=nullptr;
+    _dupenv_s(&isolatedMode,&length,"GMSEV_GUI_ISOLATED");
+    HANDLE ready=isolatedMode?OpenEventW(SYNCHRONIZE,FALSE,isolated_gui_load::readyEvent):nullptr;
+    isolatedLoad=isolatedGuiRange(isolatedMode,ready && WaitForSingleObject(ready,0)==WAIT_OBJECT_0,attempt_limit,account_start);
+    if(ready) CloseHandle(ready);
+    const bool approved=isolatedMode?isolatedLoad:approvedGuiRange(confirmation,configuredStart,attempt_limit,account_start);
+    std::free(isolatedMode);
     std::free(confirmation); std::free(configuredStart);
     if(!approved) { running=false; runFinished=true; std::cerr<<"[GUI] Dedicated approved account range/confirmation required; no connections."<<std::endl; return; }
     running=true; runFinished=false; runPassed=false; pendingIo=0;

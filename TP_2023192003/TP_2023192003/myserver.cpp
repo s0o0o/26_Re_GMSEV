@@ -1186,6 +1186,9 @@ void workerThread(HANDLE iocp) {
 
 
 // main =============================================================
+#ifdef GMSEV_ISOLATED_GUI_SERVER
+#include "../../shared/isolated_gui_load.hpp"
+#endif
 int main(int argc, char* argv[])
 {
     const bool startupCheck = argc == 2 && std::strcmp(argv[1],"--startup-check") == 0;
@@ -1223,6 +1226,10 @@ int main(int argc, char* argv[])
 	server_addr.sin_family = AF_INET;
 	server_addr.sin_port = htons(GAME_PORT);
 	server_addr.sin_addr.S_un.S_addr = INADDR_ANY;
+#ifdef GMSEV_ISOLATED_GUI_SERVER
+    server_addr.sin_port=htons(isolated_gui_load::port);
+    server_addr.sin_addr.s_addr=htonl(INADDR_LOOPBACK);
+#endif
 	    if (bind(gServerSocket,reinterpret_cast<sockaddr*>(&server_addr),sizeof(server_addr)) == SOCKET_ERROR) {
         std::cerr << "[STARTUP] Bind failed error=" << WSAGetLastError() << std::endl;
         closesocket(gServerSocket); WSACleanup(); finalizeDB(); return 1;
@@ -1250,7 +1257,13 @@ int main(int argc, char* argv[])
 	for (int i = 0; i < TIMER_THREAD_COUNT; ++i)
 		std::thread(doTimer, i).detach();
 
+#ifdef GMSEV_ISOLATED_GUI_SERVER
+    HANDLE ready=CreateEventW(nullptr,TRUE,TRUE,isolated_gui_load::readyEvent);
+    if(!ready || GetLastError()==ERROR_ALREADY_EXISTS) std::exit(1);
+    std::cout << "[READY] Isolated IOCP server, no ODBC, port " << isolated_gui_load::port << std::endl;
+#else
     std::cout << "[READY] Server ready. Login is available on port " << GAME_PORT << std::endl;
+#endif
 	for (auto& th : worker_threads)
 		th.join();
 
