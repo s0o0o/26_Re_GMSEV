@@ -147,7 +147,13 @@ int main() {
         inputWindow.setSize(size);const auto fit=display_layout::fit(size.x,size.y);sf::View view({0,0,900,800});view.setViewport({fit.left/size.x,fit.top/size.y,fit.width/size.x,fit.height/size.y});inputWindow.setView(view);
         auto click=[&](sf::FloatRect r){sf::Event e{};e.type=sf::Event::MouseButtonPressed;e.mouseButton.button=sf::Mouse::Left;const auto pixel=inputWindow.mapCoordsToPixel({r.left+r.width/2,r.top+r.height/2});e.mouseButton.x=pixel.x;e.mouseButton.y=pixel.y;customizer.handleEvent(e,inputWindow);};
         for(int kind=0;kind<2;++kind){click(customization_layout::character(kind));assert(customizer.selectedCharacter()==kind);click(customization_layout::preview(1-kind));assert(customizer.selectedCharacter()==1-kind);click(customization_layout::character(kind));
-            for(int fur=0;fur<5;++fur){click(customization_layout::color(fur));assert(customizer.selected()==fur);}assert(!customization_layout::colorHit(0,{256,402}));
+            const auto first=customization_layout::color(0),last=customization_layout::color(4);
+            assert(first.left-customization_layout::optionContentLeft==790-last.left-last.width);
+            for(int fur=0;fur<5;++fur){click(customization_layout::color(fur));assert(customizer.selected()==fur);}assert(!customization_layout::colorHit(0,{first.left,first.top}));
+            for(int row=0;row<2;++row)for(int side=0;side<2;++side){
+                const auto arrow=customization_layout::arrow(row,side),card=customization_layout::option(0,row);
+                assert(arrow.top+arrow.height/2==card.top+card.height/2);
+            }
             for(int i=0;i<3;++i){click(customization_layout::option(i,0));assert(customizer.selectedEyes()==i);click(customization_layout::option(i,1));assert(customizer.selectedScarf()==i);}
             click(customization_layout::arrow(0,1));assert(customizer.selectedEyes()==0);click(customization_layout::arrow(0,0));assert(customizer.selectedEyes()==2);
             click(customization_layout::arrow(1,1));assert(customizer.selectedScarf()==0);click(customization_layout::arrow(1,0));assert(customizer.selectedScarf()==2);

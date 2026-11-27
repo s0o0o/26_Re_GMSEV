@@ -13,8 +13,9 @@ void dotPill(sf::RenderTarget& out,sf::FloatRect r,sf::Color color){
         sf::RectangleShape row({r.width-2*inset,4});row.setPosition(r.left+inset,r.top+y);row.setFillColor(color);out.draw(row);}
 }
 void dotArrow(sf::RenderTarget& out,sf::FloatRect r,bool right,sf::Color color){
-    for(int i=0;i<4;++i){sf::RectangleShape row({float((4-i)*4),4});row.setPosition(r.left+(right?0.f:float(i*4)),r.top+8+i*4);row.setFillColor(color);out.draw(row);
-        if(i){row.setPosition(row.getPosition().x,r.top+8-i*4);out.draw(row);}}
+    const float x=std::round(r.left+(r.width-16)/2),y=r.top+(r.height-4)/2;
+    for(int i=0;i<4;++i){sf::RectangleShape row({float((4-i)*4),4});row.setPosition(x+(right?0.f:float(i*4)),y+i*4);row.setFillColor(color);out.draw(row);
+        if(i){row.setPosition(row.getPosition().x,y-i*4);out.draw(row);}}
 }
 }
 const sf::Texture& HamsterCustomizer::inactiveTexture(std::uint8_t color,std::uint8_t eyes,std::uint8_t scarf,std::uint8_t kind)const{
@@ -23,10 +24,10 @@ const sf::Texture& HamsterCustomizer::inactiveTexture(std::uint8_t color,std::ui
 void HamsterCustomizer::draw(sf::RenderTarget& target,const sf::Font& font)const{drawAt(target,font,previewClock_.getElapsedTime().asSeconds());}
 void HamsterCustomizer::drawAt(sf::RenderTarget& target,const sf::Font& font,float seconds)const{
     drawBackdrop(target);dotBox(target,{70,80,760,680},{255,248,228});
-    label(target,font,L"\uB2F9\uC2E0\uC758 \uD584\uC2A4\uD130\uB97C \uCEE4\uC2A4\uD130\uB9C8\uC774\uC9D5 \uD558\uC138\uC694",{110,108,680,36},26);
+    label(target,font,L"\uB2F9\uC2E0\uC758 \uD584\uC2A4\uD130\uB97C \uCEE4\uC2A4\uD130\uB9C8\uC774\uC9D5 \uD558\uC138\uC694",{110,108,680,36},21);
     if(!loaded_){label(target,font,L"\uCE90\uB9AD\uD130\uB97C \uBD88\uB7EC\uC62C \uC218 \uC5C6\uC5B4\uC694",{110,260,680,36},24);return;}
     const auto decor=[&](sf::IntRect crop,float x,float y,float scale){sf::Sprite sprite(decorations_,crop);sprite.setPosition(x,y);sprite.setScale(scale,scale);target.draw(sprite);};
-    for(auto p:{sf::Vector2f{100,58},{48,176},{718,54},{794,78},{48,730},{514,732},{800,732}})decor({152,170,18,19},p.x,p.y,3);
+    for(auto p:{sf::Vector2f{97,55},{45,173},{715,51},{791,75},{45,727},{511,729},{797,729}})decor(customization_layout::sunflowerCrop(),p.x,p.y,3);
     decor(customization_layout::cameoCrop(),388,28,3);
     for(int kind=0;kind<2;++kind){
         const bool selected=kind==character_;const auto tab=customization_layout::character(kind);const float cx=kind==0?350.f:550.f;
@@ -35,7 +36,7 @@ void HamsterCustomizer::drawAt(sf::RenderTarget& target,const sf::Font& font,flo
         }
         dotPill(target,tab,selected?sf::Color(74,54,27):sf::Color(255,219,123));
         dotPill(target,{tab.left+4,tab.top+4,tab.width-8,tab.height-8},selected?sf::Color(248,184,16):sf::Color(255,219,123));
-        label(target,font,kind==0?L"\uD584\uD1A0\uB9AC":L"\uB9AC\uBCF8",tab,22,selected?sf::Color(74,54,27):sf::Color(100,96,86));
+        label(target,font,kind==0?L"\uD584\uD1A0\uB9AC":L"\uB9AC\uBCF8",tab,17,selected?sf::Color(74,54,27):sf::Color(100,96,86));
         for(int row=0;row<3;++row){sf::RectangleShape shadow({float(80-row*12),2});shadow.setPosition(cx-40+row*6,350.f+row*2);shadow.setFillColor(selected?sf::Color(50,24,18):sf::Color(150,136,125));target.draw(shadow);}
         const float phase=std::fmod(seconds+kind*.73f,4.f);const auto eyes=static_cast<std::uint8_t>(phase>3.6f && phase<3.82f?2:eyes_);
         sf::Sprite preview(selected?texture(selected_,eyes,scarf_,kind):inactiveTexture(selected_,eyes,scarf_,kind),{direction_*48,0,48,48});
@@ -43,7 +44,8 @@ void HamsterCustomizer::drawAt(sf::RenderTarget& target,const sf::Font& font,flo
     }
     const wchar_t* titles[]={L"\uD138",L"\uB208",L"\uC561\uC138\uC11C\uB9AC"};
     for(int row=0;row<3;++row){const float y=390.f+92*row;sf::RectangleShape band({680,72});band.setPosition(110,y);band.setFillColor({45,37,26});target.draw(band);
-        sf::RectangleShape divider({2,56});divider.setPosition(222,y+8);divider.setFillColor({255,248,228});target.draw(divider);label(target,font,titles[row],{116,y+14,100,44},18,{255,248,228});}
+        const float dividerX=customization_layout::optionContentLeft-2;
+        sf::RectangleShape divider({2,56});divider.setPosition(dividerX,y+8);divider.setFillColor({255,248,228});target.draw(divider);label(target,font,titles[row],{110,y+8,dividerX-110,56},24,{255,248,228});}
     for(int i=0;i<5;++i){const auto r=customization_layout::color(i);const sf::Vector2f c{r.left+24,r.top+24};
         dotDisc(target,c,24,i==selected_?sf::Color(255,235,177):sf::Color(110,88,58));dotDisc(target,c,20,character_==1 && i==0?sf::Color(255,248,232):palette[i]);
         if(i==selected_){sf::RectangleShape marker({12,4});marker.setPosition(c.x-6,453);marker.setFillColor({255,235,177});target.draw(marker);}}
