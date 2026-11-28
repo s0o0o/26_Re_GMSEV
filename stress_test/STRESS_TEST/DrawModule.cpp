@@ -15,6 +15,9 @@
 #include <gl\glu.h>			// Header File For The GLu32 Library
 #include <atomic>
 #include <memory>
+#include <vector>
+#include <cstdlib>
+#include <string>
 //#include <gl\glaux.h>		// Header File For The Glaux Library
 
 #pragma comment (lib, "opengl32.lib")
@@ -138,7 +141,8 @@ int DrawGLScene(GLvoid)									// Here's Where We Do All The Drawing
 	glColor3f(1, 1, 0);
 	// Position The Text On The Screen
 	glRasterPos2f(0.0f, 0.00f);
-	glPrint("STRESS TEST [%d]", (int)active_clients);	// Print GL Text To The Screen
+	const int framePlayers=active_clients.load();
+	glPrint("STRESS TEST [%d]", framePlayers);	// Print GL Text To The Screen
 	glRasterPos2f(0.0f, 0.05f);
 	glPrint("Delay : %dms", global_delay.load());
     const auto stats = GetLoadTestStats();
@@ -161,6 +165,44 @@ int DrawGLScene(GLvoid)									// Here's Where We Do All The Drawing
 		glVertex3f(x, y, z);
 	}
 	glEnd();
+
+    static int bestFrame=0;
+    static ULONGLONG lastCapture=0;
+    const auto now=GetTickCount64();
+    if(IsIsolatedGuiLoad() && framePlayers>bestFrame && now-lastCapture>=3000){
+        lastCapture=now;
+        wchar_t* dir=nullptr; size_t length=0;
+        _wdupenv_s(&dir,&length,L"GMSEV_GUI_CAPTURE_DIR");
+        if(dir){
+            RECT area{}; GetClientRect(hWnd,&area);
+            const int width=area.right, height=area.bottom;
+            if(width>0 && height>0 && width<=4096 && height<=4096){
+                std::vector<unsigned char> pixels(static_cast<size_t>(width)*height*4);
+                glReadBuffer(GL_BACK);
+                glReadPixels(0,0,width,height,GL_RGBA,GL_UNSIGNED_BYTE,pixels.data());
+                for(size_t i=0;i<pixels.size();i+=4){const auto red=pixels[i];pixels[i]=pixels[i+2];pixels[i+2]=red;}
+                BITMAPFILEHEADER file{}; BITMAPINFOHEADER info{};
+                info.biSize=sizeof(info); info.biWidth=width; info.biHeight=height;
+                info.biPlanes=1; info.biBitCount=32; info.biCompression=BI_RGB;
+                file.bfType=0x4d42; file.bfOffBits=sizeof(file)+sizeof(info);
+                file.bfSize=file.bfOffBits+static_cast<DWORD>(pixels.size());
+                const std::wstring basePath=dir;
+                const auto pending=basePath+L"\\gui-peak.tmp";
+                const auto output=basePath+L"\\gui-peak.bmp";
+                FILE* bmp=nullptr;
+                if(_wfopen_s(&bmp,pending.c_str(),L"wb")==0){
+                    const bool written=fwrite(&file,sizeof(file),1,bmp)==1 &&
+                        fwrite(&info,sizeof(info),1,bmp)==1 &&
+                        fwrite(pixels.data(),1,pixels.size(),bmp)==pixels.size();
+                    const bool closed=fclose(bmp)==0;
+                    if(written && closed && MoveFileExW(pending.c_str(),output.c_str(),MOVEFILE_REPLACE_EXISTING)){
+                        bestFrame=framePlayers; printf("[GUI_CAPTURE] active=%d\n",framePlayers); fflush(stdout);
+                    }
+                }
+            }
+        }
+        std::free(dir);
+    }
 
 	return TRUE;										// Everything Went OK
 }

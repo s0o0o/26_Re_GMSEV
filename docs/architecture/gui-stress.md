@@ -8,6 +8,10 @@
 
 격리 실행은 지연에 따른 자동 접속 중단·클라이언트 해제를 끄며 접속 간격은 기존 50ms를 유지한다. 시도 수에 맞춰 종료 예산을 잡는다. 내부 수용 설정 상한 10,000은 실제 검증된 최대치가 아니다. 스크립트는 자신이 만든 프로세스만 정리하며 전체 서버 graceful drain을 검증하는 것은 아니다.
 
+### #93 게임 입장 동접과 캡처
+
+격리 GUI는 로그인 성공 응답으로 새 연결이 게임에 입장한 뒤 동접 최고치가 증가하면 `[GUI_PEAK]`을 즉시 flush한다. 종료한 연결은 active에서 빠진다. 누적 로그인 및 TCP 연결 수는 별개다. DrawGLScene은 지금 그린 active 값이 기존 저장 프레임보다 높을 때 3초 간격으로 OpenGL back buffer를 BMP로 저장한다. 정상 BMP의 교체는 완성 후 수행하며 캡처 숫자가 동접 로그보다 약간 낮을 수 있다. 실행기는 RAM 보호선 아래에서 본인 테스트 프로세스만 종료한다. [명세](../specs/gui-active-capture.md)
+
 ## 소스와 상태
 
 - [DrawModule.cpp](../../stress_test/STRESS_TEST/DrawModule.cpp): WinMain에서 OpenGL 창을 만들고 메시지/그리기 루프를 실행한다. NetworkRunFinished()가 되거나 사용자가 종료하면 ShutdownNetwork()를 먼저 호출하고 창을 해제한다. 실패는 종료코드2, 성공은0이다. main도 WinMain 결과를 전달한다.

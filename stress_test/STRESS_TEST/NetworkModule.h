@@ -4,6 +4,7 @@
 void InitializeNetwork();
 bool ShutdownNetwork();
 bool NetworkRunFinished();
+bool IsIsolatedGuiLoad();
 void GetPointCloud(int* size, float** points);
 
 struct LoadTestStats {

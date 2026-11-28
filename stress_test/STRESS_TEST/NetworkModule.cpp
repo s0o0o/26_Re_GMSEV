@@ -68,6 +68,8 @@ atomic_int active_clients;
 atomic_int accepted_logins{0}, rejected_logins{0}, closed_sockets{0}, transport_errors{0};
 int attempt_limit = DEFAULT_LOAD_TEST_ATTEMPTS;
 static bool isolatedLoad=false;
+static int peakActiveClients=0;
+bool IsIsolatedGuiLoad(){return isolatedLoad;}
 int account_start=0;
 std::recursive_mutex stateMutex;
 std::atomic<bool> running{true},runFinished{false},runPassed{false};
@@ -195,7 +197,14 @@ void ProcessPacket(int ci, unsigned char packet[])
 	case S2C_P_AVATAR_LOGIN_OK: {
         const auto* ok=reinterpret_cast<const sc_packet_avatar_login_ok*>(packet);
         if(!g_clients[ci].socketOpen || !g_clients[ci].receivedInfo || ok->id!=g_clients[ci].id) { DisconnectClient(ci); break; }
-        if(!g_clients[ci].connected.exchange(true)) { ++active_clients; ++accepted_logins; }
+        if(!g_clients[ci].connected.exchange(true)) {
+            const int connected=++active_clients;
+            ++accepted_logins;
+            if(isolatedLoad && connected>peakActiveClients){
+                peakActiveClients=connected;
+                std::cout<<"[GUI_PEAK] active="<<connected<<" ms="<<GetTickCount64()<<std::endl;
+            }
+        }
         break;
     }
 	case S2C_P_APPEARANCE_RESULT: break;
@@ -455,7 +464,7 @@ void InitializeNetwork()
     std::free(isolatedMode);
     std::free(confirmation); std::free(configuredStart);
     if(!approved) { running=false; runFinished=true; std::cerr<<"[GUI] Dedicated approved account range/confirmation required; no connections."<<std::endl; return; }
-    running=true; runFinished=false; runPassed=false; pendingIo=0;
+    running=true; runFinished=false; runPassed=false; pendingIo=0; peakActiveClients=0;
     std::cout << "[LOAD] Attempt limit: " << attempt_limit << std::endl;
 	for (auto& cl : g_clients) {
 		cl.connected = false;
