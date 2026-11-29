@@ -26,6 +26,7 @@
 #include "world_events.hpp"
 #include "session_completion.hpp"
 #include "npc_script.hpp"
+#include "town_resident_script.hpp"
 #include "region_sector_index.hpp"
 #include "../../shared/town_npcs.hpp"
 
@@ -337,8 +338,13 @@ void doMonsterRandomMoving(int monId) {
 	trySleepMonster(monster);
 }
 
+static town_resident_script::Policy townPolicy;
+
 void initializeTownResidents() {
     WorldStateLock lock;
+    std::string scriptError;
+    if(!townPolicy.load("town_residents.lua",scriptError))
+        std::cerr<<"[WORLD] Resident Lua fallback: "<<scriptError<<std::endl;
     static_assert(town_npcs::baseId >= MAX_USER+NUM_MONSTER,"Resident IDs overlap monsters");
     for(const auto& resident : town_npcs::residents) {
         auto npc=std::make_shared<GAMESESSION>();
@@ -815,6 +821,11 @@ void serviceTownResidents(respawn_policy::Tick now) {
                    world_regions::same(npc->object.location(),other->object.location()) && std::abs(other->object.position.x-x)<=1 && std::abs(other->object.position.y-y)<=1) return true;
             }
             return false;
+        },[](int type,int roll){
+            std::string error;
+            const auto choice=townPolicy.choose(type,roll,error);
+            if(!error.empty())std::cerr<<"[WORLD] Resident Lua fallback: "<<error<<std::endl;
+            return choice;
         });
         if(!step.moved) continue;
         const auto oldX=npc->object.position.x,oldY=npc->object.position.y;

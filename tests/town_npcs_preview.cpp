@@ -2,7 +2,9 @@
 #include "../TP_2023192003_CLIENT/client_sample/world_character.hpp"
 #include "../TP_2023192003_CLIENT/client_sample/clubhouse_renderer.hpp"
 #include "../shared/town_behaviour.hpp"
+#include "../TP_2023192003/TP_2023192003/town_resident_script.hpp"
 #include <cassert>
+#include <filesystem>
 #include <iostream>
 int main() {
     const std::string root="TP_2023192003_CLIENT/client_sample/assets/npcs/source";
@@ -30,7 +32,12 @@ int main() {
             if(image.getPixel(x,y).a) ++pixels;
         assert(pixels>100);
     }
-    ClubhouseRenderer room; assert(room.load("TP_2023192003_CLIENT/client_sample/assets/maps/clubhouse-sheet.png"));
+    ClubhouseRenderer room;
+    const auto repo=std::filesystem::current_path();
+    std::filesystem::current_path(repo/"TP_2023192003_CLIENT/client_sample");
+    const auto roomLoaded=room.load("assets/maps/clubhouse-sheet.png");
+    std::filesystem::current_path(repo);
+    assert(roomLoaded);
     sf::RenderTexture preview; assert(preview.create(1440,1280)); preview.setView(sf::View({0,0,900,800})); preview.clear();
     const int left=world_layout::cameraX(clubhouse::spawnX),top=world_layout::cameraY(clubhouse::spawnY);
     room.draw(preview,left,top);
@@ -55,7 +62,10 @@ int main() {
         }
     }
     frames.display(); assert(frames.getTexture().copyToImage().saveToFile("build/tests/town-animation-frames.png"));
-    // Time snapshots of the same pure policy used on the server (not a connected game recording).
+    // Time snapshots of the server policy (not a connected game recording).
+    town_resident_script::Policy policy;
+    std::string error;
+    assert(policy.load("TP_2023192003/TP_2023192003/town_residents.lua",error));
     std::array<town_behaviour::State,3> states; std::array<town_motion::Point,3> positions;
     for(int i=0;i<3;++i) { states[i].random=town_npcs::residents[i].id; positions[i]={static_cast<float>(town_npcs::residents[i].x),static_cast<float>(town_npcs::residents[i].y)}; }
     for(int time=0;time<=12000;time+=1000) {
@@ -65,7 +75,8 @@ int main() {
                 if(std::abs(x-clubhouse::spawnX)<=1 && std::abs(y-clubhouse::spawnY)<=1) return true;
                 for(int j=0;j<3;++j) if(i!=j && std::abs(x-positions[j].x)<=1 && std::abs(y-positions[j].y)<=1) return true;
                 return false;
-            });
+            },[&](int type,int roll){return policy.choose(type,roll,error);});
+            assert(error.empty());
             positions[i]={static_cast<float>(step.x),static_cast<float>(step.y)};
         }
         if(time%4000) continue;

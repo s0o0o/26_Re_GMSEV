@@ -68,5 +68,8 @@
     <None Include="npc.lua">
       <Filter>리소스 파일</Filter>
     </None>
+    <None Include="town_residents.lua">
+      <Filter>리소스 파일</Filter>
+    </None>
   </ItemGroup>
 </Project>

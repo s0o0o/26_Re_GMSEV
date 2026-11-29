@@ -2,7 +2,7 @@
 setlocal
 pushd "%~dp0.."
 if not exist build\tests mkdir build\tests
-cl /nologo /EHsc /MD /std:c++17 /DSFML_STATIC /I TP_2023192003_CLIENT\packages\SFML-cpp.2.5.1\build\native\include tests\town_npcs_preview.cpp /Fo:build\tests\ /Fe:build\tests\town_npcs_preview.exe /link /LIBPATH:TP_2023192003_CLIENT\packages\SFML-cpp.2.5.1\build\native\lib\x64\Release sfml-graphics-s.lib sfml-window-s.lib sfml-system-s.lib freetype.lib opengl32.lib winmm.lib gdi32.lib user32.lib advapi32.lib
+cl /nologo /EHsc /MD /std:c++17 /DSFML_STATIC /I TP_2023192003_CLIENT\packages\SFML-cpp.2.5.1\build\native\include tests\town_npcs_preview.cpp /Fo:build\tests\ /Fe:build\tests\town_npcs_preview.exe /link /LIBPATH:TP_2023192003\TP_2023192003 /LIBPATH:TP_2023192003_CLIENT\packages\SFML-cpp.2.5.1\build\native\lib\x64\Release lua54.lib sfml-graphics-s.lib sfml-window-s.lib sfml-system-s.lib freetype.lib opengl32.lib winmm.lib gdi32.lib user32.lib advapi32.lib
 if not "%errorlevel%"=="0" goto failed
 build\tests\town_npcs_preview.exe
 if not "%errorlevel%"=="0" goto failed

@@ -1,4 +1,5 @@
 #include "../TP_2023192003/TP_2023192003/npc_script.hpp"
+#include "../TP_2023192003/TP_2023192003/town_resident_script.hpp"
 #include <cassert>
 #include <cstring>
 
@@ -21,6 +22,36 @@ int sendMessage(lua_State* L) {
     assert(std::strcmp(luaL_checkstring(L,3),"HELLO") == 0); ++messages; return 0;
 }
 int main() {
+    {
+        using town_behaviour::Choice;
+        town_resident_script::Policy policy;
+        std::string error;
+        assert(policy.load("TP_2023192003/TP_2023192003/town_residents.lua",error));
+        int boss=0,pashmina=0;
+        for(int roll=0;roll<4;++roll){
+            boss+=policy.choose(100,roll,error)==Choice::Walk;
+            pashmina+=policy.choose(101,roll,error)==Choice::Walk;
+        }
+        assert(boss==3 && pashmina==2 && error.empty());
+        const auto& home=town_npcs::residents[0];
+        town_behaviour::State state{static_cast<std::uint32_t>(home.id),0};
+        int calls=0;
+        auto choose=[&](int type,int roll){++calls; return policy.choose(type,roll,error);};
+        auto blocked=[](int,int){return true;};
+        assert(!town_behaviour::tick(home,home.x,home.y,state,100,blocked,choose).moved);
+        assert(!town_behaviour::tick(home,home.x,home.y,state,101,blocked,choose).moved);
+        const auto& sleeper=town_npcs::residents[2];
+        assert(!town_behaviour::tick(sleeper,sleeper.x,sleeper.y,state,5000,blocked,choose).moved && calls==1);
+        for(const char* body : {"return 1","while true do end","return absent()"}) {
+            std::string script=std::string("function should_walk() ")+body+" end";
+            error.clear();
+            assert(policy.load(script.c_str(),error,false));
+            assert(policy.choose(100,0,error)==Choice::Default && !error.empty());
+            error.clear();
+            assert(policy.choose(100,0,error)==Choice::Default && error.empty());
+        }
+        assert(!policy.load("tests/__missing_town_script__.lua",error));
+    }
     const npc_script::Bindings bindings{getX,getY,sendMessage};
     std::weak_ptr<lua_State> weak;
     {
