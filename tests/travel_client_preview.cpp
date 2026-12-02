@@ -59,10 +59,17 @@ int main() {
     handleTravelInput(key,{-1,-1},false); assert(!travelState.pending()); // Held R must not bounce back.
     handleTravelInput(released,{-1,-1},false);
     assert(avatar.position.region==world_regions::Id::SunnyPeak);
+    assert(hud_menu::icons().ready(hud_menu::Icon::ReturnHome));
+    const auto icon=travelPanel.actionBounds(avatar.position.region);
+    const sf::Vector2f iconCenter{icon.left+icon.width/2,icon.top+icon.height/2};
     sf::Event mouse{}; mouse.type=sf::Event::MouseButtonPressed; mouse.mouseButton.button=sf::Mouse::Left;
     assert(!handleTravelInput(mouse,{700,30},false));
     mouse.type=sf::Event::MouseButtonReleased;
-    assert(handleTravelInput(mouse,{700,30},false));
+    assert(!handleTravelInput(mouse,iconCenter,false));
+    mouse.type=sf::Event::MouseButtonPressed;
+    assert(!handleTravelInput(mouse,iconCenter,false));
+    mouse.type=sf::Event::MouseButtonReleased;
+    assert(handleTravelInput(mouse,iconCenter,false));
     auto second=receiveRequest(); assert(second.requestId==2 && second.action==world_travel::Action::ReturnHome);
     reply(2,world_travel::Result::Blocked);
     assert(travelState.status==world_travel::ClientStatus::Rejected);
@@ -80,6 +87,8 @@ int main() {
         travelPanel.draw(scene,gameFont(),region,state,hover,chat); scene.display();
     };
     sf::RenderTexture contact; assert(contact.create(1800,1600)); contact.clear();
+    render(world_regions::Id::SunnyPeak,{},iconCenter,false);
+    assert(scene.getTexture().copyToImage().saveToFile((root/"build/tests/return-home-icon100.png").string()));
     const world_travel::ClientStatus states[]={world_travel::ClientStatus::Ready,world_travel::ClientStatus::Pending,
         world_travel::ClientStatus::TimedOut,world_travel::ClientStatus::Disconnected};
     for(int i=0;i<4;++i) {
@@ -96,10 +105,10 @@ int main() {
         sf::View view(sf::FloatRect(0,0,900,800));
         const auto fit=display_layout::fit(size.x,size.y);
         view.setViewport({fit.left/size.x,fit.top/size.y,fit.width/size.x,fit.height/size.y});
-        const sf::Vector2f click{fit.left+700*fit.scale,fit.top+30*fit.scale};
+        const sf::Vector2f click{fit.left+iconCenter.x*fit.scale,fit.top+iconCenter.y*fit.scale};
         const sf::Vector2f logical{(click.x-fit.left)/fit.scale,(click.y-fit.top)/fit.scale};
-        assert(travelPanel.bounds.contains(logical));
-        assert(!travelPanel.bounds.contains({-10,-10}));
+        assert(icon.contains(logical));
+        assert(!icon.contains({-10,-10}));
         output.setView(view); output.clear({32,24,24}); output.draw(sf::Sprite(scene.getTexture())); output.display();
         const auto path=root/("build/tests/travel-"+std::to_string(size.x)+"x"+std::to_string(size.y)+".png");
         assert(output.getTexture().copyToImage().saveToFile(path.string()));

@@ -4,15 +4,18 @@
 #include <filesystem>
 
 namespace hud_menu {
-enum class Icon { Map, Wardrobe, Journal };
-inline sf::FloatRect entry(Icon icon){return {752,icon==Icon::Journal?246.f:124.f,128,108};}
+enum class Icon { Map, Wardrobe, Journal, ReturnHome };
+inline sf::FloatRect entry(Icon icon){
+    if(icon==Icon::ReturnHome)return {774,12,84,84};
+    return {752,icon==Icon::Journal?246.f:124.f,128,108};
+}
 class Icons {
     struct Asset {sf::Texture texture;sf::IntRect crop;bool ready=false;};
-    std::array<Asset,3> assets_;
+    std::array<Asset,4> assets_;
 public:
     Icons(){
-        const char* files[]={"map.png","wardrobe.png","journal.png"};
-        for(int i=0;i<3;++i){
+        const char* files[]={"map.png","wardrobe.png","journal.png","return-home.png"};
+        for(unsigned i=0;i<assets_.size();++i){
             sf::Image source;const std::string relative=std::string("assets/ui/menu/")+files[i];
             const auto path=std::filesystem::exists(relative)?relative:std::string("TP_2023192003_CLIENT/client_sample/")+relative;
             if(!source.loadFromFile(path))continue;
@@ -29,11 +32,13 @@ public:
     sf::IntRect crop(Icon icon)const{return assets_[static_cast<int>(icon)].crop;}
     void draw(sf::RenderTarget& target,const sf::Font& font,Icon icon,bool disabled=false,bool pressed=false,bool hovered=false)const{
         const auto area=entry(icon);const auto& asset=assets_[static_cast<int>(icon)];
+        const float extent=icon==Icon::ReturnHome?area.height:86.f;
         if(asset.ready){
-            sf::Sprite sprite(asset.texture,asset.crop);const float scale=(std::min)(86.f/asset.crop.width,86.f/asset.crop.height);
-            sprite.setScale(scale,scale);sprite.setPosition(std::round(area.left+(area.width-asset.crop.width*scale)/2.f),std::round(area.top+(86-asset.crop.height*scale)/2.f)-(hovered && !disabled?2.f:0.f));
+            sf::Sprite sprite(asset.texture,asset.crop);const float scale=(std::min)(extent/asset.crop.width,extent/asset.crop.height);
+            sprite.setScale(scale,scale);sprite.setPosition(std::round(area.left+(area.width-asset.crop.width*scale)/2.f),std::round(area.top+(extent-asset.crop.height*scale)/2.f)-(hovered && !disabled && icon!=Icon::ReturnHome?2.f:0.f));
             sprite.setColor(disabled?sf::Color(165,165,165,170):pressed?sf::Color(220,185,145):sf::Color::White);target.draw(sprite);
         }
+        if(icon==Icon::ReturnHome)return;
         const wchar_t* names[]={L"[M] \uC9C0\uB3C4",L"[W] \uC637\uC7A5",L"[J] \uC218\uCCA9"};
         PixelText label(names[static_cast<int>(icon)],font,16);label.setFillColor({72,46,37,static_cast<sf::Uint8>(disabled?160:255)});label.setOutlineColor({255,248,228});label.setOutlineThickness(1);
         centerText(label,{area.left,area.top+86,area.width,22});target.draw(label);

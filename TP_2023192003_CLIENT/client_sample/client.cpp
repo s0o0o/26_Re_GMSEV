@@ -494,7 +494,7 @@ bool handleFieldMapInput(const sf::Event& event,sf::Vector2f point) {
 
 bool handleTravelInput(const sf::Event& event,sf::Vector2f mouse,bool chat) {
     const bool enabled=!travelState.pending() && travelState.status!=world_travel::ClientStatus::Disconnected;
-    if(travelPanel.activate(event,mouse,chat,enabled)) {
+    if(travelPanel.activate(event,mouse,chat,enabled,avatar.position.region)) {
         cs_packet_teleport packet{};
         if(travelState.begin(avatar.position,GetTickCount64(),packet)) send_packet(&packet);
         return true;
