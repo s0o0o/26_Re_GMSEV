@@ -22,7 +22,9 @@ inline void placeValue(PixelText& value,const sf::FloatRect& slot,bool isName=fa
     value.setStyle(sf::Text::Regular);
     value.setFillColor({36,28,22});
     if(isName)value.keepSlotFontSize();else value.useExactPixelSize();
-    leftText(value,slot);
+    auto textArea=slot;
+    textArea.top+=1.f/scale; // One framebuffer pixel at the reference 900x800 view.
+    leftText(value,textArea);
 }
 inline void placeName(sf::Text& text) { leftText(text,nameSlot()); }
 }

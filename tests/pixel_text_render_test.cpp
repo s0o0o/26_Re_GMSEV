@@ -38,7 +38,15 @@ int main(){const auto root=std::filesystem::current_path();sf::Font font;assert(
         const auto nameSize=normalName.raster(out,states).getCharacterSize();
         const auto numberSize=number.raster(out,states).getCharacterSize();
         assert(nameSize<=numberSize);
-        if(size.x==900)assert(nameSize==21 && numberSize==22);
+        if(size.x==900){
+            assert(nameSize==21 && numberSize==22);
+            auto previous=normalName;
+            leftText(previous,profile_layout::nameSlot());
+            assert(normalName.raster(out,states).getPosition()-previous.raster(out,states).getPosition()==sf::Vector2f(0,1));
+            previous=number;
+            leftText(previous,profile_layout::seedSlot());
+            assert(number.raster(out,states).getPosition()-previous.raster(out,states).getPosition()==sf::Vector2f(0,1));
+        }
         assert(rendered.getCharacterSize()==nameSize && rendered.getString()!=longProfile.getString());
         const auto slot=profile_layout::nameSlot();
         const auto end=out.mapCoordsToPixel(states.transform.transformPoint(slot.left+slot.width,slot.top));
@@ -52,7 +60,7 @@ int main(){const auto root=std::filesystem::current_path();sf::Font font;assert(
             };
             drawValue(normalName.getString(),slot,true);drawValue("20",profile_layout::seedSlot());drawValue("14",profile_layout::levelSlot());
             drawValue("20 / 40",profile_layout::hpSlot());drawValue("20",profile_layout::expSlot());
-            hud.display();const auto full=hud.getTexture().copyToImage();sf::Image preview;preview.create(478,126);preview.copy(full,0,0,{0,669,478,126});assert(preview.saveToFile("build/tests/profile-values-smaller.png"));
+            hud.display();const auto full=hud.getTexture().copyToImage();sf::Image preview;preview.create(478,126);preview.copy(full,0,0,{0,669,478,126});assert(preview.saveToFile("build/tests/profile-values-lowered.png"));
         }
         ++checks;
         PixelText close(L"\uB2EB\uAE30",font,customization_layout::buttonTextSize),done(L"\uC644\uB8CC",font,customization_layout::buttonTextSize);
