@@ -101,7 +101,7 @@ public:
         if(!visible)return;
         auto box=[&](sf::FloatRect r,sf::Color color){sf::RectangleShape shape({r.width,r.height});shape.setPosition(r.left,r.top);shape.setFillColor(color);shape.setOutlineColor({122,81,50});shape.setOutlineThickness(1);out.draw(shape);};
         auto text=[&](sf::String s,sf::FloatRect r,unsigned size,sf::Color color=sf::Color(72,46,37)){PixelText t(s,font,size);t.setFillColor(color);placeLine(t,r);out.draw(t);};
-        box(bounds(),{255,248,228,242});
+        box(bounds(),{255,248,228,232});
         if(offset_) {
             text(sf::String(L"이전 기록 새 메시지 ")+std::to_string(unread_),{25,y_+5,245,20},14);
             box({283,y_+3,82,22},{242,215,159});text(L"최신 / End",{288,y_+5,72,18},12);
