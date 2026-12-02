@@ -1,11 +1,12 @@
 ﻿#pragma once
 #include "ui_alignment.hpp"
+#include "hud_menu_icons.hpp"
 #include "../../shared/field_investigation.hpp"
 class FieldInvestigationPanel {
     bool eDown_=false,fDown_=false;int armed_=0;
 public:
     field_investigation::State state;
-    inline static const sf::FloatRect prompt{395,584,300,38},closeButton{695,566,160,38};
+    inline static const sf::FloatRect prompt{395,584,300,38},closeButton{790,558,48,48};
     inline static const sf::FloatRect actionButton{415,518,440,38};
     bool visible()const{return state.visible();}
     void reset(){state.reset();eDown_=fDown_=false;armed_=0;}
@@ -50,7 +51,7 @@ public:
             const auto label=state.running()?sf::String(L"관찰 중... ")+std::to_string(static_cast<int>(phase*100))+"%":state.cooling(now)?sf::String(L"잠시 기다려 줘"):sf::String(L"[F] ")+action(l->id)+(state.completed(l->id)?L" 다시":L"");
             box(out,actionButton,{242,212,155});text(out,font,label,actionButton,19);
             text(out,font,state.completed(l->id)?L"상호작용 완료 보상 없음":L"조사 완료 F로 짧게 관찰",{410,558,280,22},15);
-            text(out,font,L"접속 중 기록 재접속 초기화",{410,590,280,20},13);box(out,closeButton,{255,248,228});text(out,font,L"닫기 / E",closeButton,18);
+            hud_menu::icons().drawClose(out,closeButton,armed_==2);
         }else if(const auto id=field_investigation::nearest(p)){
             box(out,prompt);text(out,font,sf::String(L"[E] ")+field_investigation::byId(id)->name+L" 조사",prompt,20);
         }

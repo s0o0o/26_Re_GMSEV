@@ -1,5 +1,6 @@
 ﻿#pragma once
 #include "town_npc_renderer.hpp"
+#include "hud_menu_icons.hpp"
 #include "profile_portraits.hpp"
 #include "../../shared/town_dialogue.hpp"
 #include "../../shared/exploration_guidance.hpp"
@@ -27,7 +28,7 @@ class TownDialoguePanel {
     }
 public:
     town_dialogue::State state;
-    inline static const sf::FloatRect prompt{395,584,300,38},nextButton{460,600,145,40},closeButton{625,600,145,40},guideButton{245,600,195,40};
+    inline static const sf::FloatRect prompt{395,584,300,38},nextButton{460,600,145,40},closeButton{706,596,48,48},guideButton{245,600,195,40};
     inline static const sf::FloatRect questButton{245,556,525,36};
     bool visible() const {return state.visible();}
     void reset() {state.close();eDown_=enterDown_=guideRequested_=qDown_=questRequested_=questReply_=false;armed_=0;guideReply_.clear();}
@@ -133,6 +134,6 @@ text(target,font,guideReply_.isEmpty()?sf::String(std::to_string(state.page+1)+"
         } else text(target,font,state.page?L"E / Enter: \ub9c8\uce58\uae30   Esc: \ub2eb\uae30":L"E / Enter: \ub2e4\uc74c   Esc: \ub2eb\uae30",{245,566,525,25},15);
         box(target,guideButton,{242,212,155});text(target,font,L"[G] \ud0d0\ud5d8 \uc548\ub0b4",guideButton,19);
         box(target,nextButton,{242,212,155});text(target,font,state.page?L"\ub9c8\uce58\uae30":L"\ub2e4\uc74c",nextButton,21);
-        box(target,closeButton,{255,248,228});text(target,font,L"\ub2eb\uae30",closeButton,21);
+        hud_menu::icons().drawClose(target,closeButton,armed_==3);
     }
 };

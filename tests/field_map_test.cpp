@@ -6,6 +6,9 @@
 int main() {
     const auto root=std::filesystem::current_path();std::filesystem::current_path(root/"TP_2023192003_CLIENT/client_sample");
     assert(gameFont().loadFromFile("neodgm.ttf"));assert(hamsterCustomizer().load("assets/characters"));
+    assert(hud_menu::icons().ready(hud_menu::Icon::Close));
+    const auto closeCrop=hud_menu::icons().crop(hud_menu::Icon::Close);
+    assert(closeCrop.width<700 && closeCrop.height<710);
     assert(clubhouseRenderer().loadOutdoor("assets/maps/sunny-peak-sheet.png"));
     sf::RenderWindow window(sf::VideoMode(900,800),"Field map regression",sf::Style::None);window.setVisible(false);g_window=&window;
     WindowDisplay::resize(window);travelState={};wardrobeState={};moveAvatar({world_regions::Id::SunnyPeak,90,96});
@@ -34,6 +37,8 @@ int main() {
         view.setViewport({fit.left/size.x,fit.top/size.y,fit.width/size.x,fit.height/size.y});out.setView(view);
         clubhouseRenderer().draw(out,avatar.position.region,g_left_x,g_top_y);fieldMapPanel().draw(out,gameFont(),avatar.position);out.display();
         assert(out.getTexture().copyToImage().saveToFile((root/("build/tests/field-map-"+std::to_string(size.x)+"x"+std::to_string(size.y)+".png")).string()));
+        click({600,630,100,40});assert(fieldMapPanel().visible());
+        click(FieldMapPanel::closeButton,false);assert(fieldMapPanel().visible());
         click(FieldMapPanel::closeButton);assert(!fieldMapPanel().visible());
     }
     for(const auto p:{world_regions::Position{world_regions::Id::SunnyPeak,0,0},{world_regions::Id::SunnyPeak,255,255}}) {

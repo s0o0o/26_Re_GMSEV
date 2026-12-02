@@ -37,7 +37,7 @@ class WardrobePanel {
     }
 public:
     enum class Action { None, Opened, Apply, Closed };
-    const sf::FloatRect entry=hud_menu::entry(hud_menu::Icon::Wardrobe),apply{260,650,180,48},cancel{460,650,180,48};
+    const sf::FloatRect entry=hud_menu::entry(hud_menu::Icon::Wardrobe),apply{260,650,180,48},cancel{526,650,48,48};
     static sf::FloatRect tab(int i) { return {150.f+i*150.f,290,140,48}; }
     sf::FloatRect item(int i) const { return {(900.f-(count()*116.f-12))/2+i*116.f,380,104,100}; }
     int category() const { return category_; }
@@ -147,9 +147,6 @@ public:
             text(target,font,category_==0 ? (i==0 ? "Hamtaro" : "Bijou") : category_==1 ? names[i] : category_==2 ? eyeNames[i] : scarfNames[i],
                 {bounds.left,bounds.top+65,bounds.width,25},17);
         }
-        text(target,font,L"Tab: \uBD84\uB958 / \uC88C\uC6B0: \uC120\uD0DD",{150,508,600,24},16);
-        text(target,font,state.pending() ? L"\uC800\uC7A5 \uC644\uB8CC\uAE4C\uC9C0 \uAE30\uB2E4\uB824\uC8FC\uC138\uC694" :
-            (!state.connected ? L"Esc: \uB2EB\uAE30" : L"Enter: \uC801\uC6A9 / Esc: \uB2EB\uAE30"),{150,534,600,24},16);
         sf::String status=L"\uC801\uC6A9\uD574\uC57C \uC2E4\uC81C \uC678\uD615\uC774 \uBC14\uB00C\uC5B4\uC694";
         switch(state.stage) {
         case wardrobe::Stage::Pending: status=L"\uC678\uD615\uC744 \uC800\uC7A5\uD558\uACE0 \uC788\uC5B4\uC694..."; break;
@@ -161,6 +158,6 @@ public:
         }
         text(target,font,status,{145,575,610,46},18);
         box(target,apply,armed_==100,disabled,apply.contains(mouse)); text(target,font,state.pending() ? sf::String(L"\uC800\uC7A5 \uC911...") : sf::String(L"\uC801\uC6A9"),apply,22);
-        box(target,cancel,armed_==101,state.pending(),cancel.contains(mouse)); text(target,font,state.stage==wardrobe::Stage::Editing ? sf::String(L"\uCDE8\uC18C") : sf::String(L"\uB2EB\uAE30"),cancel,22);
+        hud_menu::icons().drawClose(target,cancel,armed_==101,state.pending());
     }
 };

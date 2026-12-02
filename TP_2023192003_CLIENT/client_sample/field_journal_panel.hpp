@@ -10,7 +10,7 @@ class FieldJournalPanel {
     bool enterDown_=false,aDown_=false;int trackRequest_=-1;
     bool activeOnly_=false,fDown_=false;
 public:
-    inline static const sf::FloatRect entry=hud_menu::entry(hud_menu::Icon::Journal),closeButton{710,616,150,30};
+    inline static const sf::FloatRect entry=hud_menu::entry(hud_menu::Icon::Journal),closeButton{794,606,46,46};
     static sf::FloatRect row(int id){return {415,285.f+(id-1)*40.f,440,38};}
     bool visible()const{return open_;}int selected()const{return selected_;}
     bool questTab()const{return questTab_;}int selectedQuest()const{return selectedQuest_;}
@@ -70,6 +70,7 @@ auto normalize=[&](){const auto v=resident_quest_log::visible(log,activeOnly_);i
                 limit=sf::String(L"체험 의뢰 ")+std::to_string(quest->progress(state))+L"/2 재접속 초기화 보상 없음";}}
         if(log.goal.questId){next=sf::String(log.pinned?L"추적: ":L"의뢰: ")+questGoalText(log.goal,p);}
         UI::text(out,font,next,{410,556,460,26},16);UI::text(out,font,limit,{410,589,460,22},14);
-        if(log.active){UI::box(out,ResidentQuestLogView::navigation,{242,212,155});UI::text(out,font,L"[Tab] 주민 의뢰",ResidentQuestLogView::navigation,15);}else UI::text(out,font,L"J / Esc 닫기",{415,617,260,26},15);UI::box(out,closeButton,{242,212,155});UI::text(out,font,L"닫기",closeButton,18);
+        if(log.active){UI::box(out,ResidentQuestLogView::navigation,{242,212,155});UI::text(out,font,L"[Tab] 주민 의뢰",ResidentQuestLogView::navigation,15);}
+        hud_menu::icons().drawClose(out,closeButton,armed_==7);
     }
 };

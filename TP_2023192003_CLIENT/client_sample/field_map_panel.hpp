@@ -38,7 +38,7 @@ class FieldMapPanel {
         s.setOutlineColor({72,46,37});s.setOutlineThickness(2);target.draw(s);
     }
 public:
-    inline static const sf::FloatRect entry=hud_menu::entry(hud_menu::Icon::Map),closeButton{600,630,190,42};
+    inline static const sf::FloatRect entry=hud_menu::entry(hud_menu::Icon::Map),closeButton{737,611,58,58};
     inline static const sf::FloatRect mapArea{105,160,432,432};
     bool visible() const { return open_; }
     void reset() { open_=mDown_=false;armed_=0; }
@@ -98,14 +98,10 @@ public:
             const auto pt=mapPoint(p);
             sf::RectangleShape player({22,22});player.setOrigin(11,11);player.setPosition(pt);
             player.setFillColor(sf::Color::Transparent);player.setOutlineColor({45,83,158});player.setOutlineThickness(3);target.draw(player);
-            text(target,font,"("+std::to_string(p.x)+", "+std::to_string(p.y)+")",{105,598,432,26},17);
         }
         text(target,font,L"\uD30C\uB780 \uD14C\uB450\uB9AC: \uB0B4 \uC704\uCE58",{555,165,250,30},19);
         text(target,font,L"\uAC08\uC0C9 \uC810: \uAC70\uC810 \uCD9C\uAD6C",{555,205,250,30},19);
         text(target,font,sf::String(L"\uD0D0\uD5D8 ")+std::to_string(record.count())+" / 5",{555,540,250,30},22);
-        text(target,font,L"\uC811\uC18D \uC911 \uAE30\uB85D",{555,580,250,20},15);
-        text(target,font,L"\uC7AC\uC811\uC18D \uC2DC \uCD08\uAE30\uD654",{555,603,250,20},15);
-        text(target,font,L"\uB2EB\uC740 \uB4A4 R: \uAC70\uC810 \uADC0\uD658",{105,635,440,28},18);
-        box(target,closeButton,{242,212,155});text(target,font,L"\uB2EB\uAE30 (M / Esc)",closeButton,21);
+        hud_menu::icons().drawClose(target,closeButton,armed_==2);
     }
 };

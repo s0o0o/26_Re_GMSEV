@@ -29,6 +29,6 @@ struct ResidentQuestLogView {
         const bool enabled=selected>=0 && resident_quest_log::running(log.rows[selected].status);UI::box(out,trackButton,enabled?sf::Color(242,212,155):sf::Color(221,213,191));UI::text(out,font,L"[Enter] 선택 의뢰 추적",trackButton,15);UI::box(out,autoButton,{242,212,155});UI::text(out,font,L"[A] 자동",autoButton,15);
         UI::text(out,font,L"읽기 전용 재접속 초기화 보상 없음",{415,589,440,22},14);
         UI::box(out,navigation,{242,212,155});UI::text(out,font,L"[Tab] 탐험 기록",navigation,15);
-        UI::box(out,close,{242,212,155});UI::text(out,font,L"닫기",close,18);
+        hud_menu::icons().drawClose(out,close);
     }
 };

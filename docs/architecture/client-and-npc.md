@@ -87,6 +87,8 @@ customization_layout.hpp가 탭/캐릭터/색 원/옵션/화살표/하단 버튼
 
 #88 HUD 메뉴: hud_menu_icons.hpp의 캐시는 제공 원본3장을 한 번 읽고 알파16초과 경계+2px를 기록한다. draw는 같은 crop/비율/nearest를 사용해 사각형 배경 없이 그리며 짧은 한글·단축키만 표시한다. FieldMapPanel/WardrobePanel/FieldJournalPanel의 entry와 draw는 같은 hud_menu::entry를 참조한다. 지도/옷장 slot은 (752,124,128,108), 수첩은 (752,246,128,108)이다. 기존 지역 조건/모달 입력 차단은 유지하고 다른 모달 위에 커진 진입 아이콘을 다시 그리지 않는다. 가방 아이콘은 탐험 수첩이지 신규 아이템 인벤토리가 아니다. [명세](../specs/image-hud-menu.md).
 
+#103 모달 닫기: 지도·수첩/의뢰·조사·대화·옷장·로그인 커마는 `hud_menu::Icons::drawClose`에 각 패널의 마우스 입력 슬롯을 그대로 넘긴다. 동일한 알파 크롭을 쓰고 글자·사각 배경은 그리지 않는다. 지도 표식과 기존 닫기 키는 유지한다. [명세](../specs/shared-close-icon.md).
+
 #87 보정: 본인 값은 valueTextSize32와 높이32 슬롯을 사용하며 왼쪽 정렬한다. 라벨과 값 사이 간격도 확보한다. 적 카드는300×70/행간76으로 소폭 확대하고 값은20px 요청/왼쪽 정렬로 원본 라벨 비율에 맞춘다. 긴 값은 PixelText 영역 fit을 유지한다. 채팅 기본 숨김과 입력 경계는 [채팅 구조](chat.md) 및 [명세](../specs/chat-hidden-profile-type.md)에 연결한다.
 
 #86 보정: 지역명 원본을 사용자 제공 투명 버전으로 갱신하고 Sunny Peak는 sunny-name.png의 (0,4,80,18), Clubhouse는 (196,216,80,18) 테두리 전체를 사용한다. Sunny Peak 상단4행의 다른 글자 잔여 픽셀은 제외한다. 커마 액션은 customization_layout::button의 공통 사각형(y494/h40)을 draw와 클릭 양쪽이 참조한다. 글자는 buttonTextSize18로 통일해 짧은/긴 버튼의 래스터 크기 분기를 방지한다. 2px 테두리와 패널 안 하단 배치 외 기존 색/입력/DB 경로는 유지한다. [#86 명세](../specs/transparent-region-buttons.md).
