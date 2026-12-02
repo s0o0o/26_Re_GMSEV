@@ -3,6 +3,7 @@
 #include "../TP_2023192003_CLIENT/client_sample/client.cpp"
 #undef main
 #include <cassert>
+#include <filesystem>
 int main() {
     assert(townNpcRenderer().load("TP_2023192003_CLIENT/client_sample/assets/npcs/source"));
     assert(gameFont().loadFromFile("TP_2023192003_CLIENT/client_sample/neodgm.ttf"));
@@ -45,6 +46,41 @@ int main() {
         const auto crop=players.at(monster.id).get_sprite().getTextureRect();
         assert(crop==(type==1 ? sf::IntRect(52,0,52,52) : sf::IntRect(0,0,50,50)));
     }
+    players.clear();
+    const std::string assets="TP_2023192003_CLIENT/client_sample/assets/";
+    assert(hamsterCustomizer().load(assets+"characters"));
+    const auto root=std::filesystem::current_path();
+    std::filesystem::current_path("TP_2023192003_CLIENT/client_sample");
+    assert(clubhouseRenderer().load("assets/maps/clubhouse-sheet.png"));
+    assert(clubhouseRenderer().loadOutdoor("assets/maps/sunny-peak-sheet.png"));
+    std::filesystem::current_path(root);
+    g_left_x=4; g_top_y=4; g_myid=1;
+    avatar=OBJECT(hamsterCustomizer().worldTexture(0,0,0,0),0,0,48,48);
+    avatar.id=g_myid; avatar.show();
+    auto& remote=players.emplace(2,OBJECT(hamsterCustomizer().worldTexture(0,0,0,1),0,0,48,48)).first->second;
+    remote.id=2; remote.show(); remote.set_name("Bijou");
+    sf::RenderTexture scene; assert(scene.create(400,400));
+    auto capture=[&](int order) {
+        scene.clear();
+        clubhouseRenderer().draw(scene,avatar.position.region,g_left_x,g_top_y);
+        if(order==0) drawWorldActors(scene,0.f);
+        else if(order==1) { remote.draw(&scene,0.f); avatar.draw(&scene,0.f); }
+        else { avatar.draw(&scene,0.f); remote.draw(&scene,0.f); }
+        scene.display();
+        return scene.getTexture().copyToImage();
+    };
+    auto verify=[&](int expected,int reversed) {
+        const auto actual=capture(0), front=capture(expected), wrong=capture(reversed);
+        constexpr auto bytes=400*400*4;
+        assert(std::memcmp(actual.getPixelsPtr(),front.getPixelsPtr(),bytes)==0);
+        assert(std::memcmp(actual.getPixelsPtr(),wrong.getPixelsPtr(),bytes)!=0);
+        return actual;
+    };
+    avatar.position={world_regions::Id::SunnyPeak,8,8};
+    remote.position={world_regions::Id::SunnyPeak,8,7};
+    assert(verify(1,2).saveToFile("build/tests/actor-depth-order102.png"));
+    std::swap(avatar.position.y,remote.position.y);
+    verify(2,1);
     players.clear(); window.close(); g_window=nullptr;
     std::cout<<"Production client: resident ENTER/draw/LEAVE, no HP HUD, unknown type rejection, hostile types retained passed\n";
 }

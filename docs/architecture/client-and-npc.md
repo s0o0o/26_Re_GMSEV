@@ -28,7 +28,7 @@
 - process_data: TCP바이트를길이별로조립하고is_valid_server_packet으로v6길이/지역/위치/외형을검증한다. [옷장 흐름](wardrobe.md)은 독립 draft·서버 확정 통지·실패 처리를 담당한다.
 - ProcessPacket: 본인초기정보/이동,객체ENTER/LEAVE,지도,전투/채팅응답을화면상태에반영한다. 클라는전투결과의최종판정자가아니다.
 - OBJECT.position은region/local단일원본. moveAvatar가본인지역변경때players/map/combat/near목록을지운다. 다른지역타인의ENTER/MOVE/MAP은적용하지않는다. 같은local좌표의다른지역도구별된다.
-- client_main: local카메라/region명시배경→캐릭터/주민→전투표시/라벨/HUD렌더. [clubhouse_renderer.hpp](../../TP_2023192003_CLIENT/client_sample/clubhouse_renderer.hpp)의legacy overload는옛진단fixture용이며native클라는쓰지않는다.
+- client_main: 지역 배경·필드 아이템 → 발 위치 Y 오름차순으로 정렬한 플레이어·주민·몬스터 → 전투 표시·라벨·HUD. 주민 산책 보간은 정렬과 렌더에서 같은 프레임 시간을 사용하고, 같은 Y는 ID로 순서를 고정한다. [clubhouse_renderer.hpp](../../TP_2023192003_CLIENT/client_sample/clubhouse_renderer.hpp)의 legacy overload는 기존 진단 테스트 전용이다. [#102 명세](../specs/actor-depth-order.md).
 
 [login_flow.hpp](../../TP_2023192003_CLIENT/client_sample/login_flow.hpp)는start/Customize/Connecting/Game단계전이를제한한다. [window_display.hpp](../../TP_2023192003_CLIENT/client_sample/window_display.hpp)는논리화면비율/입력좌표변환/F11전체화면·창복원에관여한다. 초광폭에서시야를더넓히는기능과단순크기맞춤은다르다.
 

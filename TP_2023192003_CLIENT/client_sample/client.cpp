@@ -2,6 +2,8 @@
 #include "window_display.hpp"
 #include "ui_alignment.hpp"
 #include "profile_layout.hpp"
+#include <algorithm>
+#include <vector>
 #include "field_investigation_panel.hpp"
 #include "field_journal_panel.hpp"
 FieldJournalPanel& fieldJournalPanel(){static FieldJournalPanel panel;return panel;}
@@ -228,11 +230,11 @@ public:
         position=next;
     }
 
-	void draw(sf::RenderTarget* output=nullptr) {
+	void draw(sf::RenderTarget* output=nullptr,float sceneSeconds=-1.f) {
         auto& target=output?*output:*g_window;
 		if (false == m_showing) return;
         if(town_npcs::isResident(_monType)) {
-            const auto seconds=combatClock.getElapsedTime().asSeconds();
+            const auto seconds=sceneSeconds>=0.f?sceneSeconds:combatClock.getElapsedTime().asSeconds();
             const auto position=townMotion.sample(seconds);
             townNpcRenderer().draw(target,_monType,(position.x-g_left_x)*50.f,(position.y-g_top_y)*50.f,gameFont(),name,seconds,townMotion.facing);
             return;
@@ -910,6 +912,32 @@ void drawChat() {
     chatPanel().draw(*g_window,gameFont(),travelState.status!=world_travel::ClientStatus::Disconnected);
 }
 
+void drawWorldActors(sf::RenderTarget& output,float sceneSeconds) {
+    struct Entry { OBJECT* actor; float feetY; };
+    static std::vector<Entry> visible;
+    visible.clear();
+    auto add=[&](OBJECT& actor){
+        const auto row=town_npcs::isResident(actor._monType)
+            ? actor.townMotion.sample(sceneSeconds).y : static_cast<float>(actor.position.y);
+        visible.push_back({&actor,row});
+    };
+    add(avatar);
+    for(auto& pair:players){
+        auto& actor=pair.second;
+        if(field_chunks::onScreen(actor.position,avatar.position.region,g_left_x,g_top_y,18,16,1))add(actor);
+    }
+    std::sort(visible.begin(),visible.end(),[](const Entry& a,const Entry& b){
+        return a.feetY!=b.feetY?a.feetY<b.feetY:a.actor->id<b.actor->id;
+    });
+    for(const auto& entry:visible)entry.actor->draw(&output,sceneSeconds);
+    for(const auto& entry:visible){
+        const auto& actor=*entry.actor;
+        if(actor.id>=MAX_USER && town_npcs::hostile(actor._monType))
+            combatHud().drawMonster(output,gameFont(),actor.id,
+                (actor.position.x-g_left_x)*50.f+1,(actor.position.y-g_top_y)*50.f+1,sceneSeconds);
+    }
+}
+
 bool temp = true;
 void client_main()
 {
@@ -929,13 +957,7 @@ void client_main()
     clubhouseRenderer().draw(*g_window,avatar.position.region,g_left_x,g_top_y);
     clubhouseRenderer().drawPickups(*g_window,&clientMapData[0][0],SCREEN_WIDTH,SCREEN_HEIGHT);
 	temp = false;
-	avatar.draw();
-	    for (auto& pl : players) {
-        if(!field_chunks::onScreen(pl.second.position,avatar.position.region,g_left_x,g_top_y,18,16,1)) continue;
-        pl.second.draw();
-        if(pl.first >= MAX_USER && town_npcs::hostile(pl.second._monType)) combatHud().drawMonster(*g_window,gameFont(),pl.first,
-            (pl.second.position.x-g_left_x)*50.f+1,(pl.second.position.y-g_top_y)*50.f+1,combatClock.getElapsedTime().asSeconds());
-    }
+    drawWorldActors(*g_window,combatClock.getElapsedTime().asSeconds());
     combatHud().drawMessage(*g_window,gameFont(),combatClock.getElapsedTime().asSeconds());
     clubhouseRenderer().drawLabel(*g_window,gameFont(),avatar.position.region);
     travelPanel.draw(*g_window,gameFont(),avatar.position.region,travelState,
