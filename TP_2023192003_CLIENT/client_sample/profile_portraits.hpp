@@ -34,6 +34,16 @@ public:
         return true;
     }
     bool hasBijou() const {return textures_[0].getSize().x!=0;}
+    void drawBijouHud(sf::RenderTarget& out,sf::Vector2f origin,const sf::RenderStates& states) const {
+        // Tight visible bounds in the authored cell, including both ribbons.
+        const sf::IntRect ink{3,6,48,44};
+        constexpr float panelWidth=126.f,baseline=114.f;
+        const float scale=baseline/ink.height;
+        sf::Sprite face(textures_[0],ink);
+        face.setScale(scale,scale);
+        face.setPosition(origin.x+(panelWidth-ink.width*scale)/2,origin.y);
+        out.draw(face,states);
+    }
 };
 inline Portraits& atlas(){static Portraits value;return value;}
 inline void drawSelf(sf::RenderTarget& out,const sf::Sprite& original,bool bijou,const sf::RenderStates& states) {
@@ -50,6 +60,6 @@ inline void drawSelf(sf::RenderTarget& out,const sf::Sprite& original,bool bijou
     out.draw(frame,states);
     out.draw(labels,states);
     // Draw after the frame so the ears overlap its upper edge like Hamtaro.
-    atlas().draw(out,0,{position.x+1,position.y-15,126,126},states);
+    atlas().drawBijouHud(out,position,states);
 }
 }

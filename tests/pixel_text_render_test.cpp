@@ -24,7 +24,11 @@ int main(){const auto root=std::filesystem::current_path();sf::Font font;assert(
         for(unsigned y=0;y<14;++y)for(unsigned x=12;x<136;++x)
             aboveFrame|=image.getPixel(x,y)!=sf::Color(96,140,84);
         assert(aboveFrame);
-        assert(image.saveToFile("build/tests/profile-portraits97.png"));
+        bool bodyAtBaseline=false;
+        for(unsigned y=119;y<122;++y)for(unsigned x=45;x<103;++x)
+            bodyAtBaseline|=image.getPixel(x,y)!=sf::Color(255,248,228);
+        assert(bodyAtBaseline);
+        assert(image.saveToFile("build/tests/profile-portraits99.png"));
     }
     for(auto size:{sf::Vector2u{900,800},sf::Vector2u{1280,720},sf::Vector2u{800,900},sf::Vector2u{1920,1080},sf::Vector2u{3440,1440},sf::Vector2u{600,1000}}){
         sf::RenderTexture out;assert(out.create(size.x,size.y));out.clear({255,248,228});const auto fit=display_layout::fit(size.x,size.y);sf::View view({0,0,900,800});view.setViewport({fit.left/size.x,fit.top/size.y,fit.width/size.x,fit.height/size.y});out.setView(view);
