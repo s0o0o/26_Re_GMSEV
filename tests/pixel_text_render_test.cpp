@@ -9,6 +9,19 @@
 #include <filesystem>
 #include <cstdio>
 int main(){const auto root=std::filesystem::current_path();sf::Font font;assert(font.loadFromFile("TP_2023192003_CLIENT/client_sample/neodgm.ttf"));TownNpcRenderer residents;assert(residents.load("TP_2023192003_CLIENT/client_sample/assets/npcs/source"));unsigned checks=0;
+    {
+        auto& portraits=profile_portraits::atlas();
+        assert(portraits.load("TP_2023192003_CLIENT/client_sample/assets/npcs/source/profile-portraits-rhian.png"));
+        sf::Texture texture;assert(texture.loadFromFile("TP_2023192003_CLIENT/client_sample/profile.png"));
+        sf::RenderTexture proof;assert(proof.create(540,258));proof.clear({96,140,84});
+        sf::Sprite panel(texture);panel.setPosition(10,8);profile_portraits::drawSelf(proof,panel,true,{});
+        for(unsigned i=1;i<=3;++i)assert(portraits.draw(proof,i,{16.f+(i-1)*120.f,143,104,104}));
+        sf::Texture hun;assert(hun.loadFromFile("TP_2023192003_CLIENT/client_sample/hunProfile.png"));
+        sf::Sprite hunFace(hun,{0,0,126,121});hunFace.setPosition(387,139);proof.draw(hunFace);
+        proof.display();const auto image=proof.getTexture().copyToImage();
+        assert(image.getPixel(145,17)!=sf::Color(96,140,84));
+        assert(image.saveToFile("build/tests/profile-portraits97.png"));
+    }
     for(auto size:{sf::Vector2u{900,800},sf::Vector2u{1280,720},sf::Vector2u{800,900},sf::Vector2u{1920,1080},sf::Vector2u{3440,1440},sf::Vector2u{600,1000}}){
         sf::RenderTexture out;assert(out.create(size.x,size.y));out.clear({255,248,228});const auto fit=display_layout::fit(size.x,size.y);sf::View view({0,0,900,800});view.setViewport({fit.left/size.x,fit.top/size.y,fit.width/size.x,fit.height/size.y});out.setView(view);
         for(unsigned requested:{12u,13u,14u,15u,16u,17u,18u,19u,20u,21u,22u,23u,25u,27u,30u,38u}){

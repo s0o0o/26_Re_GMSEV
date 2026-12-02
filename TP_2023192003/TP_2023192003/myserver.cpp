@@ -368,7 +368,7 @@ bool monsterInit(int count)
 		newMonster->object.position=field_content::position(field_content::monsters[i-MAX_USER]);
 		newMonster->object._hp = newMonster->object._maxHp = 5;
 
-		newMonster->monster._monType = 1;	// 1이면 일반, 2면 훈스터
+		newMonster->monster._monType = field_content::monsterTypes[i-MAX_USER];	// 1이면 일반, 2면 훈스터
 		newMonster->object._id = i;
 		newMonster->_state = ST_INGAME;
 

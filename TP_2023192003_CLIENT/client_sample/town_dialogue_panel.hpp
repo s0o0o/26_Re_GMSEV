@@ -1,5 +1,6 @@
 ﻿#pragma once
 #include "town_npc_renderer.hpp"
+#include "profile_portraits.hpp"
 #include "../../shared/town_dialogue.hpp"
 #include "../../shared/exploration_guidance.hpp"
 #include "../../shared/town_walk_quest.hpp"
@@ -108,8 +109,10 @@ public:
         if(!visible())return;
         box(target,{100,440,700,220},{255,248,228});
         const auto rect=TownNpcRenderer::frame(state.type,seconds);
-        sf::Sprite portrait(renderer.texture(state.type),rect);portrait.setScale(2,2);
-        portrait.setPosition(130+(100-rect.width*2)/2.f,474);target.draw(portrait);
+        if(!profile_portraits::atlas().draw(target,1+state.type-town_npcs::firstType,{130,464,100,94})){
+            sf::Sprite portrait(renderer.texture(state.type),rect);portrait.setScale(2,2);
+            portrait.setPosition(130+(100-rect.width*2)/2.f,474);target.draw(portrait);
+        }
         if(questResident())text(target,font,L"\uc811\uc18d \uc911\n\uc7ac\uc811\uc18d \ucd08\uae30\ud654",{120,570,110,58},13);
         PixelText residentName(town_npcs::byType(state.type)->name,font,23);residentName.setFillColor({72,46,37});
         leftText(residentName,{245,455,400,30});target.draw(residentName);

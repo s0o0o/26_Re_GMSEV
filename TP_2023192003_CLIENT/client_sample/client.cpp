@@ -366,6 +366,7 @@ void client_initialize()
 	hunHamster->loadFromFile("훈스터작은버전.png");
 	myHam->loadFromFile("character.png");
 	hamProfile->loadFromFile("profile.png");
+    profile_portraits::atlas().load("assets/npcs/source/profile-portraits-rhian.png");
 	monProfile->loadFromFile("monProfile.png");
 	hunsterProfile->loadFromFile("hunProfile.png");
 
@@ -838,7 +839,7 @@ void initStartScreenInit() {
 }
 
 void drawProfileHud(sf::RenderTarget& out) {
-	if(chatPanel().profileVisible) out.draw(profileSprite,profile_layout::selfStates()); // 프로필그리는거
+	if(chatPanel().profileVisible) profile_portraits::drawSelf(out,profileSprite,avatar.appearance.kind==1,profile_layout::selfStates()); // 프로필그리는거
 
 	for (int i = 0; i < nearMonCnt; ++i) {
 		if (nearMonsters[i].monType == 1)

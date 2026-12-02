@@ -49,6 +49,8 @@ API_get_x/API_get_y는 이제 지역 내부 좌표다. 같다는 이유로 지�
 
 ## 주민·적·부활
 
+#97: 로컬 캐릭터 종류로 리본 HUD 초상화를 고르고, 주민 대화창은 주민 타입으로 개별 초상화를 고른다. 누락 시 기존 배경/주민 스프라이트를 사용한다. 써니 피크 세 번째 기존 스폰은 훈스터(타입 2)이며 기존 몬스터 산책·추격·리스폰 경로를 사용한다. [검증](../specs/profile-portraits-hunster.md).
+
 #95: 클럽하우스 Boss와 Pashmina는 관찰자가 있는 기존 2~4초 행동 차례에만 별도 `town_residents.lua`로 걷기/쉬기를 고른다. C++은 난수·방향·벽/점유/집 주변 범위·위치 전송을 계속 담당한다. Snoozer는 호출하지 않는다. 서버 시작 시 작업 폴더에서 스크립트를 한 번 읽고, 누락·잘못된 값·오류·명령 예산 초과 시 기존 C++ 선택으로 복귀한다. 실행 중 재로딩은 없다. [검증 명세](../specs/town-resident-lua.md).
 
 [town_npcs.hpp](../../shared/town_npcs.hpp)는주민종류/배치, [town_behaviour.hpp](../../shared/town_behaviour.hpp)는안전산책/대기정책이다. myserver.cpp의serviceTownResidents가관찰자/점유/허용영역을확인하고움직임과시야변경을보낸다. 잠자는주민은성격에맞는고정대기동작이며적처럼공격하지않는다.
