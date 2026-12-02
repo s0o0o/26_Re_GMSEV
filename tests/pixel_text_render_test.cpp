@@ -40,6 +40,12 @@ int main(){const auto root=std::filesystem::current_path();sf::Font font;assert(
         assert(nameSize<=numberSize);
         if(size.x==900){
             assert(nameSize==21 && numberSize==22);
+            assert(normalName.getFillColor()==sf::Color(0x27,0x1e,0x12) && number.getFillColor()==normalName.getFillColor());
+            auto oldSlot=profile_layout::nameSlot();
+            oldSlot.left=240.f; oldSlot.width=126.f;
+            auto oldName=normalName;
+            profile_layout::placeValue(oldName,oldSlot,true);
+            assert(normalName.raster(out,states).getPosition()-oldName.raster(out,states).getPosition()==sf::Vector2f(2,0));
             auto previous=normalName;
             leftText(previous,profile_layout::nameSlot());
             assert(normalName.raster(out,states).getPosition()-previous.raster(out,states).getPosition()==sf::Vector2f(0,2));
@@ -65,7 +71,7 @@ int main(){const auto root=std::filesystem::current_path();sf::Font font;assert(
             };
             drawValue(normalName.getString(),slot,true);drawValue("20",profile_layout::seedSlot());drawValue("14",profile_layout::levelSlot());
             drawValue("20 / 40",profile_layout::hpSlot());drawValue("20",profile_layout::expSlot());
-            hud.display();const auto full=hud.getTexture().copyToImage();sf::Image preview;preview.create(478,126);preview.copy(full,0,0,{0,669,478,126});assert(preview.saveToFile("build/tests/profile-values-hp-unchanged.png"));
+            hud.display();const auto full=hud.getTexture().copyToImage();sf::Image preview;preview.create(478,126);preview.copy(full,0,0,{0,669,478,126});assert(preview.saveToFile("build/tests/profile-values-warm.png"));
         }
         ++checks;
         PixelText close(L"\uB2EB\uAE30",font,customization_layout::buttonTextSize),done(L"\uC644\uB8CC",font,customization_layout::buttonTextSize);
