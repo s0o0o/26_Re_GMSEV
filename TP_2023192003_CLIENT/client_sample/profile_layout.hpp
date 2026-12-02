@@ -9,11 +9,19 @@ inline sf::FloatRect monsterSlot(int index) {
 }
 // The legacy profile raster owns NAME and SEED labels. Keep the dynamic name
 // inside its own slot; coordinates are in the existing 900x800 logical view.
-inline constexpr unsigned valueTextSize=32;
-inline sf::FloatRect nameSlot() { return {238,675,124,32}; }
-inline sf::FloatRect seedSlot() { return {453,675,60,32}; }
-inline sf::FloatRect levelSlot() { return {238,707,124,32}; }
-inline sf::FloatRect hpSlot() { return {238,739,124,32}; }
-inline sf::FloatRect expSlot() { return {453,707,60,32}; }
+inline constexpr unsigned valueTextSize=26;
+inline constexpr float leftValue=240.f,rightValue=453.f;
+inline sf::FloatRect nameSlot() { return {leftValue,675,126,32}; }
+inline sf::FloatRect seedSlot() { return {rightValue,675,60,32}; }
+inline sf::FloatRect levelSlot() { return {leftValue,707,126,32}; }
+inline sf::FloatRect hpSlot() { return {leftValue,739,126,32}; }
+inline sf::FloatRect expSlot() { return {rightValue,707,60,32}; }
+inline void placeValue(PixelText& value,const sf::FloatRect& slot,bool preserveSize=false) {
+    value.setCharacterSize(valueTextSize);
+    value.setStyle(sf::Text::Regular);
+    value.setFillColor({36,28,22});
+    if(preserveSize)value.keepSlotFontSize();else value.useExactPixelSize();
+    leftText(value,slot);
+}
 inline void placeName(sf::Text& text) { leftText(text,nameSlot()); }
 }

@@ -29,7 +29,29 @@ int main(){const auto root=std::filesystem::current_path();sf::Font font;assert(
             assert(ink.left>=a.x-1 && ink.top>=a.y-1 && ink.left+ink.width<=b.x+1 && ink.top+ink.height<=b.y+1);assert(std::abs(ink.left-a.x)<=1);++checks;
         }
         const auto card=profile_layout::monsterSlot(0);PixelText enemyValue("32767",font,20);leftText(enemyValue,{card.left+130,card.top+2,150,32});const auto enemyInk=enemyValue.raster(out).getGlobalBounds();const auto enemyAnchor=out.mapCoordsToPixel({card.left+130,card.top+2});assert(std::abs(enemyInk.left-enemyAnchor.x)<=1 && enemyInk.width<150*fit.width/900+1);++checks;
-        PixelText normalName("Ham",font,profile_layout::valueTextSize);leftText(normalName,profile_layout::nameSlot());if(size.x==900)assert(normalName.raster(out,profile_layout::selfStates()).getCharacterSize()==32);++checks;
+        PixelText normalName(L"\uC5F0\uB3D9\uC7741",font),number("20",font),longProfile(L"\uD584\uC2A4\uD130\uD584\uC2A4\uD130\uD584\uC2A4\uD130\uD584\uC2A4\uD130",font);
+        profile_layout::placeValue(normalName,profile_layout::nameSlot(),true);
+        profile_layout::placeValue(number,profile_layout::seedSlot());
+        profile_layout::placeValue(longProfile,profile_layout::nameSlot(),true);
+        const auto states=profile_layout::selfStates();
+        const auto rendered=longProfile.raster(out,states);
+        assert(normalName.raster(out,states).getCharacterSize()==number.raster(out,states).getCharacterSize());
+        assert(rendered.getCharacterSize()==number.raster(out,states).getCharacterSize() && rendered.getString()!=longProfile.getString());
+        const auto slot=profile_layout::nameSlot();
+        const auto end=out.mapCoordsToPixel(states.transform.transformPoint(slot.left+slot.width,slot.top));
+        assert(rendered.getGlobalBounds().left+rendered.getGlobalBounds().width<=end.x+1);
+        if(size.x==900){
+            sf::Texture back;assert(back.loadFromFile("TP_2023192003_CLIENT/client_sample/profile.png"));
+            sf::RenderTexture hud;assert(hud.create(900,800));hud.clear({80,133,78});
+            sf::Sprite art(back);art.setPosition(15,664);hud.draw(art,states);
+            auto drawValue=[&](const sf::String& input,const sf::FloatRect& area,bool isName=false){
+                PixelText value(input,font);profile_layout::placeValue(value,area,isName);hud.draw(value,states);
+            };
+            drawValue(normalName.getString(),slot,true);drawValue("20",profile_layout::seedSlot());drawValue("14",profile_layout::levelSlot());
+            drawValue("20 / 40",profile_layout::hpSlot());drawValue("20",profile_layout::expSlot());
+            hud.display();const auto full=hud.getTexture().copyToImage();sf::Image preview;preview.create(478,126);preview.copy(full,0,0,{0,669,478,126});assert(preview.saveToFile("build/tests/profile-values96.png"));
+        }
+        ++checks;
         PixelText close(L"\uB2EB\uAE30",font,customization_layout::buttonTextSize),done(L"\uC644\uB8CC",font,customization_layout::buttonTextSize);
         centerText(close,customization_layout::button(0));centerText(done,customization_layout::button(1));assert(close.raster(out).getCharacterSize()==done.raster(out).getCharacterSize());
         for(int index=0;index<2;++index){const auto button=customization_layout::button(index);assert(button.contains(button.left+button.width/2,button.top+button.height/2));assert(!button.contains(button.left+10,620));assert(button.top>650 && button.top+button.height<760);}

@@ -824,7 +824,7 @@ void profileFontInit() {
     maxHpText.setString(std::to_string(avatar._exp));
     PixelText* texts[]={&nameText,&seedNumText,&levelText,&hpText,&maxHpText};
     const sf::FloatRect slots[]={profile_layout::nameSlot(),profile_layout::seedSlot(),profile_layout::levelSlot(),profile_layout::hpSlot(),profile_layout::expSlot()};
-    for(int i=0;i<5;++i){texts[i]->setFont(gameFont());texts[i]->setFillColor(sf::Color::Black);texts[i]->setStyle(sf::Text::Regular);texts[i]->setCharacterSize(profile_layout::valueTextSize);leftText(*texts[i],slots[i]);}
+    for(int i=0;i<5;++i){texts[i]->setFont(gameFont());profile_layout::placeValue(*texts[i],slots[i],i==0);}
 }
 void initStartScreenInit() {
 	startMainTx = new sf::Texture;

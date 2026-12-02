@@ -6,11 +6,12 @@
 // Layout stays in logical coordinates. Glyphs are rasterized once at final
 // framebuffer resolution, never stretched by a fractional view/parent scale.
 class PixelText : public sf::Text {
-    bool aligned_=false,left_=false,exactSize_=false;
+    bool aligned_=false,left_=false,exactSize_=false,fixedSlotSize_=false;
     sf::FloatRect area_;
 public:
     using sf::Text::Text;
     void useExactPixelSize(){exactSize_=true;}
+    void keepSlotFontSize(){exactSize_=true;fixedSlotSize_=true;}
     void align(sf::FloatRect area,bool left){aligned_=true;left_=left;area_=area;}
     sf::Text raster(const sf::RenderTarget& target,const sf::RenderStates& states=sf::RenderStates::Default) const {
         sf::Text result(static_cast<const sf::Text&>(*this));
@@ -35,7 +36,7 @@ public:
         // Prefer the font's native 16px grid (or integer multiples). Tiny
         // containers fall back to integer raster sizes, not scaled geometry.
         while(!exactSize_ && size>16 && !fits()){size-=16;result.setCharacterSize(size);}
-        while(size>8 && !fits()){--size;result.setCharacterSize(size);}
+        while(!fixedSlotSize_ && size>8 && !fits()){--size;result.setCharacterSize(size);}
         if(!fits()){
             // Last-resort display-only elision; the model/source string remains intact.
             sf::String clipped=getString();
