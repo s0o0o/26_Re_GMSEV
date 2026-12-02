@@ -49,6 +49,7 @@ inline void drawSelf(sf::RenderTarget& out,const sf::Sprite& original,bool bijou
     frame.setFillColor({255,248,228});frame.setOutlineColor({151,91,47});frame.setOutlineThickness(2);
     out.draw(frame,states);
     out.draw(labels,states);
-    atlas().draw(out,0,{position.x+8,position.y+4,116,113},states);
+    // Draw after the frame so the ears overlap its upper edge like Hamtaro.
+    atlas().draw(out,0,{position.x+1,position.y-15,126,126},states);
 }
 }

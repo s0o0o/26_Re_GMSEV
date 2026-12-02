@@ -20,6 +20,10 @@ int main(){const auto root=std::filesystem::current_path();sf::Font font;assert(
         sf::Sprite hunFace(hun,{0,0,126,121});hunFace.setPosition(387,139);proof.draw(hunFace);
         proof.display();const auto image=proof.getTexture().copyToImage();
         assert(image.getPixel(145,17)!=sf::Color(96,140,84));
+        bool aboveFrame=false;
+        for(unsigned y=0;y<14;++y)for(unsigned x=12;x<136;++x)
+            aboveFrame|=image.getPixel(x,y)!=sf::Color(96,140,84);
+        assert(aboveFrame);
         assert(image.saveToFile("build/tests/profile-portraits97.png"));
     }
     for(auto size:{sf::Vector2u{900,800},sf::Vector2u{1280,720},sf::Vector2u{800,900},sf::Vector2u{1920,1080},sf::Vector2u{3440,1440},sf::Vector2u{600,1000}}){
