@@ -184,6 +184,8 @@ public:
 	int         id=-1;
 	world_regions::Position position{world_regions::Id::Clubhouse,0,0};
     town_motion::State townMotion;
+    float lastWorldMove=0.f;
+    sf::FloatRect worldSpriteBounds() const {return m_sprite.getGlobalBounds();}
     avatar_appearance::Value appearance;
     void setAppearance(avatar_appearance::Value value) {
         if(!avatar_appearance::valid(value)) return;
@@ -226,6 +228,7 @@ public:
 	void move(world_regions::Position next) {
         if(!world_regions::valid(next)) return;
         if(position.region!=next.region) townMotion={};
+        if(position.region!=next.region || position.x!=next.x || position.y!=next.y)lastWorldMove=combatClock.getElapsedTime().asSeconds();
         if(town_npcs::isResident(_monType)) townMotion.move(next.x,next.y,combatClock.getElapsedTime().asSeconds());
         position=next;
     }
@@ -243,7 +246,12 @@ public:
 		float ry = (position.y - g_top_y) * TILE_WIDTH + 1;
 		        if (id >= 0 && id < MAX_USER) {
             world_character::place(m_sprite,rx-1.f,ry-1.f);
-        } else m_sprite.setPosition(rx,ry);
+            if(id==g_myid){
+                const auto seconds=sceneSeconds>=0.f?sceneSeconds:combatClock.getElapsedTime().asSeconds();
+                m_sprite.setScale(world_character::scale,world_character::idleScaleY(seconds-lastWorldMove));
+            }
+        } else if(town_npcs::hostile(_monType))world_character::placeMonster(m_sprite,rx-1.f,ry-1.f);
+        else m_sprite.setPosition(rx,ry);
 		target.draw(m_sprite);
 		if (m_mess_end_time < chrono::system_clock::now()) {
 			if (id != g_myid) {
@@ -944,8 +952,7 @@ void drawWorldActors(sf::RenderTarget& output,float sceneSeconds) {
     for(const auto& entry:visible){
         const auto& actor=*entry.actor;
         if(actor.id>=MAX_USER && town_npcs::hostile(actor._monType))
-            combatHud().drawMonster(output,gameFont(),actor.id,
-                (actor.position.x-g_left_x)*50.f+1,(actor.position.y-g_top_y)*50.f+1,sceneSeconds);
+            combatHud().drawMonster(output,gameFont(),actor.id,actor.worldSpriteBounds(),sceneSeconds);
     }
 }
 

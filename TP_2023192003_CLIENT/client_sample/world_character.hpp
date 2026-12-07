@@ -31,4 +31,15 @@ inline void place(sf::Sprite& sprite,float tileX,float tileY) {
     sprite.setScale(scale,scale); sprite.setOrigin(footX,footY);
     sprite.setPosition(tileX+25.f,tileY+46.f);
 }
+inline float idleScaleY(float secondsSinceMove) {
+    if(secondsSinceMove<.28f)return scale;
+    const auto pose=static_cast<int>((secondsSinceMove-.28f)*5)%8;
+    constexpr std::array<float,8> breathing{{2.f,2.f,1.97f,1.94f,1.94f,1.97f,2.f,2.f}};
+    return breathing[pose];
+}
+inline void placeMonster(sf::Sprite& sprite,float tileX,float tileY) {
+    const auto frame=sprite.getTextureRect();
+    sprite.setScale(1.5f,1.5f);sprite.setOrigin(frame.width/2.f,static_cast<float>(frame.height));
+    sprite.setPosition(tileX+25.f,tileY+46.f);
+}
 }

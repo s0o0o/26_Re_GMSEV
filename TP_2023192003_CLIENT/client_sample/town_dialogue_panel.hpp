@@ -20,17 +20,33 @@ class TownDialoguePanel {
     bool pashminaMode_=false;
     bool questResident()const{return state.type==100 || (state.type==101 && pashminaMode_);}
     bool flowerInspected_=false,riverCompleted_=false;
+    static void stepped(sf::RenderTarget& target,sf::FloatRect r,sf::Color color) {
+        sf::VertexArray strips(sf::Quads);
+        const auto strip=[&](float x,float y,float w,float h){
+            strips.append({{x,y},color});strips.append({{x+w,y},color});
+            strips.append({{x+w,y+h},color});strips.append({{x,y+h},color});
+        };
+        strip(r.left+4,r.top,r.width-8,2);
+        strip(r.left+2,r.top+2,r.width-4,2);
+        strip(r.left,r.top+4,r.width,r.height-8);
+        strip(r.left+2,r.top+r.height-4,r.width-4,2);
+        strip(r.left+4,r.top+r.height-2,r.width-8,2);
+        target.draw(strips);
+    }
     static void box(sf::RenderTarget& target,sf::FloatRect r,sf::Color color) {
-        sf::RectangleShape s({r.width,r.height});s.setPosition(r.left,r.top);s.setFillColor(color);
-        s.setOutlineColor({130,86,54});s.setOutlineThickness(2);target.draw(s);
+        stepped(target,r,{130,86,54});
+        stepped(target,{r.left+2,r.top+2,r.width-4,r.height-4},color);
+    }
+    static void left(sf::RenderTarget& target,const sf::Font& font,const sf::String& value,sf::FloatRect r,unsigned size) {
+        PixelText t(value,font,size);t.setFillColor({72,46,37});leftText(t,r);target.draw(t);
     }
     static void text(sf::RenderTarget& target,const sf::Font& font,const sf::String& value,sf::FloatRect r,unsigned size=20) {
         PixelText t(value,font,size);t.setFillColor({72,46,37});centerText(t,r);target.draw(t);
     }
 public:
     town_dialogue::State state;
-    inline static const sf::FloatRect nextButton{460,600,145,40},closeButton{706,596,48,48},guideButton{245,600,195,40};
-    inline static const sf::FloatRect questButton{245,556,525,36};
+    inline static const sf::FloatRect panel{460,655,425,130},nextButton{817,720,56,22},
+        closeButton{843,748,30,30},guideButton{711,748,100,29},questButton{572,748,135,29};
     bool visible() const {return state.visible();}
     void reset() {state.close();eDown_=enterDown_=spaceDown_=guideRequested_=qDown_=questRequested_=questReply_=false;armed_=0;promptTarget_=-1;guideReply_.clear();}
     void setQuestContext(const town_walk_quest::State& quest,const field_discovery::Record& record) {
@@ -126,18 +142,17 @@ public:
     }
     void draw(sf::RenderTarget& target,const sf::Font& font,const TownNpcRenderer& renderer,float seconds) const {
         if(!visible())return;
-        box(target,{100,440,700,220},{255,248,228});
+        box(target,panel,{252,247,235});
+        box(target,{468,663,98,114},{255,239,213});
         const auto rect=TownNpcRenderer::frame(state.type,seconds);
-        if(!profile_portraits::atlas().draw(target,1+state.type-town_npcs::firstType,{130,464,100,94})){
+        if(!profile_portraits::atlas().draw(target,1+state.type-town_npcs::firstType,{472,667,90,105})){
             sf::Sprite portrait(renderer.texture(state.type),rect);portrait.setScale(2,2);
-            portrait.setPosition(130+(100-rect.width*2)/2.f,474);target.draw(portrait);
+            portrait.setPosition(517.f-rect.width,720.f-rect.height);target.draw(portrait);
         }
-        if(questResident())text(target,font,L"\uc811\uc18d \uc911\n\uc7ac\uc811\uc18d \ucd08\uae30\ud654",{120,570,110,58},13);
-        PixelText residentName(town_npcs::byType(state.type)->name,font,23);residentName.setFillColor({72,46,37});
-        leftText(residentName,{245,455,400,30});target.draw(residentName);
-text(target,font,guideReply_.isEmpty()?sf::String(std::to_string(state.page+1)+" / 2"):sf::String(questReply_?(experienceMode_?L"체험":L"\uc0b0\ucc45"):L"\uc548\ub0b4"),{690,460,80,24},16);
-        const auto body=bodyText();
-        text(target,font,body,{245,495,525,58},21);
+        left(target,font,town_npcs::byType(state.type)->name,{574,660,195,22},18);
+        text(target,font,guideReply_.isEmpty()?sf::String(std::to_string(state.page+1)+" / 2"):sf::String(questReply_?(experienceMode_?L"체험":L"산책"):L"안내"),{825,661,48,20},13);
+        stepped(target,{572,683,301,60},{234,224,209});
+        left(target,font,bodyText(),{580,685,285,35},16);
         if(questResident()) {
             auto label=questStage_==town_walk_quest::Stage::Available?sf::String(L"[Q] \uc0b0\ucc45 \uc758\ub8b0 \ubc1b\uae30 (\ubcf4\uc0c1 \uc5c6\uc74c)"):
                 questStage_==town_walk_quest::Stage::Ready?sf::String(L"[Q] Boss\uc5d0\uac8c \ubcf4\uace0\ud558\uae30"):
@@ -148,10 +163,13 @@ text(target,font,guideReply_.isEmpty()?sf::String(std::to_string(state.page+1)+"
                 questStage_==town_walk_quest::Stage::Reported?sf::String(L"체험 보고 완료 (재접속 초기화)"):
                 sf::String(L"[Q] 체험 진행 확인 ")+std::to_string(questProgress_)+L"/2 (접속 중)";
             if(pashminaMode_ && questStage_==town_walk_quest::Stage::Ready)label=L"[Q] Pashmina에게 체험 보고하기";
-            box(target,questButton,questEnabled_?sf::Color(242,212,155):sf::Color(221,213,191));text(target,font,label,questButton,18);
-        } else text(target,font,state.page?L"E / Enter: \ub9c8\uce58\uae30   Esc: \ub2eb\uae30":L"E / Enter: \ub2e4\uc74c   Esc: \ub2eb\uae30",{245,566,525,25},15);
-        box(target,guideButton,{242,212,155});text(target,font,L"[G] \ud0d0\ud5d8 \uc548\ub0b4",guideButton,19);
-        box(target,nextButton,{242,212,155});text(target,font,state.page?L"\ub9c8\uce58\uae30":L"\ub2e4\uc74c",nextButton,21);
+            const auto qualifier=label.find(L" (");
+            if(qualifier!=sf::String::InvalidPos)label.erase(qualifier,label.getSize()-qualifier);
+            stepped(target,questButton,questEnabled_?sf::Color(244,220,177):sf::Color(226,218,203));
+            text(target,font,label,questButton,13);
+        }
+        stepped(target,guideButton,{244,220,177});text(target,font,L"[G] 탐험 안내",guideButton,14);
+        text(target,font,state.page?L"마치기":L"다음",nextButton,14);
         hud_menu::icons().drawClose(target,closeButton,armed_==3);
     }
 };

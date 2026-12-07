@@ -7,6 +7,7 @@ int main() {
     const auto root=std::filesystem::current_path();std::filesystem::current_path(root/"TP_2023192003_CLIENT/client_sample");
     assert(gameFont().loadFromFile("neodgm.ttf") && townNpcRenderer().load("assets/npcs/source"));
     assert(hamsterCustomizer().load("assets/characters"));
+    assert(profile_portraits::atlas().load("assets/npcs/source/profile-portraits-rhian.png"));
     assert(clubhouseRenderer().load("assets/maps/clubhouse-sheet.png"));
     assert(clubhouseRenderer().loadOutdoor("assets/maps/sunny-peak-sheet.png"));
     sf::RenderWindow window(sf::VideoMode(900,800),"Town dialogue regression",sf::Style::None);window.setVisible(false);g_window=&window;

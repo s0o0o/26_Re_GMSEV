@@ -32,20 +32,24 @@ public:
         }
         messageUntil_=now+2.f;
     }
-    void drawMonster(sf::RenderTarget& target,const sf::Font& font,int id,float x,float y,float now) const {
+    void drawMonster(sf::RenderTarget& target,const sf::Font& font,int id,sf::FloatRect bounds,float now) const {
         auto it=monsters_.find(id);
         if(it == monsters_.end() || it->second.hp <= 0) return;
         const auto& m=it->second;
-        sf::RectangleShape back({46,7}); back.setPosition(x+1,y-10);
+        const float x=bounds.left+bounds.width/2.f-23.f,y=bounds.top;
+        sf::RectangleShape back({46,7}); back.setPosition(x,y-7);
         back.setFillColor({72,46,37}); target.draw(back);
-        sf::RectangleShape fill({44.f*m.hp/m.maxHp,5}); fill.setPosition(x+2,y-9);
+        sf::RectangleShape fill({44.f*m.hp/m.maxHp,5}); fill.setPosition(x+1,y-6);
         fill.setFillColor({128,177,80}); target.draw(fill);
         if(now < m.hitUntil && m.damage > 0) {
-            sf::RectangleShape flash({48,48}); flash.setPosition(x,y); flash.setFillColor({255,224,150,65});
+            sf::RectangleShape flash({bounds.width,bounds.height}); flash.setPosition(bounds.left,y); flash.setFillColor({255,224,150,65});
             flash.setOutlineColor({240,154,67}); flash.setOutlineThickness(2); target.draw(flash);
             PixelText amount("-"+std::to_string(m.damage),font,22); amount.setFillColor({153,50,40});
             centerText(amount,{x-2,y-40,52,28}); target.draw(amount);
         }
+    }
+    void drawMonster(sf::RenderTarget& target,const sf::Font& font,int id,float x,float y,float now) const {
+        drawMonster(target,font,id,{x,y,48,48},now);
     }
     void drawMessage(sf::RenderTarget& target,const sf::Font& font,float now) const {
         if(now >= messageUntil_) return;

@@ -81,6 +81,30 @@ int main() {
     assert(verify(1,2).saveToFile("build/tests/actor-depth-order102.png"));
     std::swap(avatar.position.y,remote.position.y);
     verify(2,1);
+    players.clear();combatHud().clear();
+    sf::Texture fieldMonster,hunster;
+    assert(fieldMonster.loadFromFile("TP_2023192003_CLIENT/client_sample/monHam.png"));
+    assert(hunster.loadFromFile(std::filesystem::path(L"TP_2023192003_CLIENT/client_sample/\uD6C8\uC2A4\uD130\uC791\uC740\uBC84\uC804.png").string()));
+    avatar.position={world_regions::Id::SunnyPeak,10,10};avatar.lastWorldMove=0.f;
+    auto& hamster=players.emplace(MAX_USER+1,OBJECT(fieldMonster,52,0,52,52)).first->second;
+    auto& hun=players.emplace(MAX_USER+2,OBJECT(hunster,0,0,hunster.getSize().x,hunster.getSize().y)).first->second;
+    hamster.id=MAX_USER+1;hamster._monType=1;hamster.position={world_regions::Id::SunnyPeak,8,9};hamster.show();hamster.set_name("HAM");
+    hun.id=MAX_USER+2;hun._monType=2;hun.position={world_regions::Id::SunnyPeak,12,10};hun.show();hun.set_name("HUN");
+    combatHud().enter(hamster.id);combatHud().enter(hun.id);
+    sf::RenderTexture field;assert(field.create(900,800));
+    int tiles[16][18]{};tiles[5][5]=tiles[7][7]=tiles[5][9]=4;
+    auto fieldFrame=[&](float time,const char* output){
+        field.clear();clubhouseRenderer().draw(field,avatar.position.region,g_left_x,g_top_y);
+        clubhouseRenderer().drawPickups(field,&tiles[0][0],18,16);
+        drawWorldActors(field,time);field.display();
+        assert(field.getTexture().copyToImage().saveToFile(output));
+    };
+    fieldFrame(0.f,"build/tests/field-visual-105.png");
+    assert(hamster.get_sprite().getScale()==sf::Vector2f(1.5f,1.5f));
+    const auto standing=avatar.worldSpriteBounds();
+    const auto feet=avatar.get_sprite().getPosition();
+    fieldFrame(1.f,"build/tests/field-idle-105.png");
+    assert(avatar.worldSpriteBounds().height<standing.height && avatar.get_sprite().getPosition()==feet);
     players.clear(); window.close(); g_window=nullptr;
     std::cout<<"Production client: resident ENTER/draw/LEAVE, no HP HUD, unknown type rejection, hostile types retained passed\n";
 }
