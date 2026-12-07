@@ -8,8 +8,9 @@
 #include "../../shared/resident_experience_quest.hpp"
 #include "../../shared/resident_dialogue.hpp"
 class TownDialoguePanel {
-    bool eDown_=false,enterDown_=false;
+    bool eDown_=false,enterDown_=false,spaceDown_=false;
     int armed_=0;
+    int promptTarget_=-1;
     bool guideRequested_=false;
     sf::String guideReply_;
     bool qDown_=false,questRequested_=false,questEnabled_=false,questReply_=false;
@@ -28,10 +29,10 @@ class TownDialoguePanel {
     }
 public:
     town_dialogue::State state;
-    inline static const sf::FloatRect prompt{395,584,300,38},nextButton{460,600,145,40},closeButton{706,596,48,48},guideButton{245,600,195,40};
+    inline static const sf::FloatRect nextButton{460,600,145,40},closeButton{706,596,48,48},guideButton{245,600,195,40};
     inline static const sf::FloatRect questButton{245,556,525,36};
     bool visible() const {return state.visible();}
-    void reset() {state.close();eDown_=enterDown_=guideRequested_=qDown_=questRequested_=questReply_=false;armed_=0;guideReply_.clear();}
+    void reset() {state.close();eDown_=enterDown_=spaceDown_=guideRequested_=qDown_=questRequested_=questReply_=false;armed_=0;promptTarget_=-1;guideReply_.clear();}
     void setQuestContext(const town_walk_quest::State& quest,const field_discovery::Record& record) {
         experienceMode_=pashminaMode_=false;
         questStage_=quest.stage();questProgress_=quest.progress(record);questEnabled_=record.active() && questStage_!=town_walk_quest::Stage::Reported;
@@ -65,15 +66,19 @@ public:
     static const wchar_t* line(int type,int page) {
         return resident_dialogue::greeting(type,page);
     }
-    bool handle(const sf::Event& e,sf::Vector2f mouse,world_regions::Position p,const town_dialogue::Candidates& candidates,bool blocked,bool connected) {
+    bool handle(const sf::Event& e,sf::Vector2f mouse,world_regions::Position p,const town_dialogue::Candidates& candidates,bool blocked,bool connected,sf::FloatRect prompt={}) {
         const bool wasOpen=visible();state.reconcile(p,candidates,connected);
-        if(e.type==sf::Event::LostFocus) {eDown_=enterDown_=qDown_=false;armed_=0;}
+        if(e.type==sf::Event::LostFocus) {eDown_=enterDown_=spaceDown_=qDown_=false;armed_=0;}
         if(e.type==sf::Event::KeyReleased) {
             if(e.key.code==sf::Keyboard::E)eDown_=false;
             if(e.key.code==sf::Keyboard::Enter)enterDown_=false;
+            if(e.key.code==sf::Keyboard::Space)spaceDown_=false;
             if(e.key.code==sf::Keyboard::Q)qDown_=false;
         }
         bool freshE=false,freshEnter=false;
+        const bool spacePressed=e.type==sf::Event::KeyPressed && e.key.code==sf::Keyboard::Space;
+        const bool freshSpace=spacePressed && !spaceDown_;
+        if(spacePressed)spaceDown_=true;
         if(e.type==sf::Event::KeyPressed && e.key.code==sf::Keyboard::E){freshE=!eDown_;eDown_=true;}
         if(e.type==sf::Event::KeyPressed && e.key.code==sf::Keyboard::Enter){freshEnter=!enterDown_;enterDown_=true;}
         bool freshQ=false;if(e.type==sf::Event::KeyPressed && e.key.code==sf::Keyboard::Q){freshQ=!qDown_;qDown_=true;}
@@ -97,14 +102,27 @@ public:
             return true;
         }
         if(blocked || !connected){armed_=0;return false;}
-        if(e.type==sf::Event::MouseButtonPressed && e.mouseButton.button==sf::Mouse::Left)armed_=prompt.contains(mouse)?1:0;
+        const auto* candidate=town_dialogue::nearest(p,candidates);
+        if(e.type==sf::Event::MouseButtonPressed && e.mouseButton.button==sf::Mouse::Left){
+            armed_=candidate && prompt.contains(mouse)?1:0;
+            promptTarget_=armed_?candidate->id:-1;
+        }
         bool clicked=false;
-        if(e.type==sf::Event::MouseButtonReleased && e.mouseButton.button==sf::Mouse::Left){clicked=armed_==1 && prompt.contains(mouse);armed_=0;}
-        if((freshE || clicked) && state.open(p,candidates)){guideReply_.clear();questReply_=false;return true;}return false;
+        if(e.type==sf::Event::MouseButtonReleased && e.mouseButton.button==sf::Mouse::Left){clicked=armed_==1 && candidate && candidate->id==promptTarget_ && prompt.contains(mouse);armed_=0;}
+        if((freshE || freshSpace || clicked) && candidate && state.open(p,candidates)){guideReply_.clear();questReply_=false;return true;}
+        return spacePressed && candidate;
     }
-    void drawPrompt(sf::RenderTarget& target,const sf::Font& font,int type) const {
-        const auto* resident=town_npcs::byType(type);if(!resident)return;
-        box(target,prompt,{255,248,228});text(target,font,sf::String("[E] ")+resident->name+L" \ub300\ud654",prompt,21);
+    void drawPrompt(sf::RenderTarget& target,sf::FloatRect area) const {
+        static const sf::Texture icon=[]{
+            sf::Texture t;
+            const char* path="assets/ui/menu/resident-talk.png";
+            t.loadFromFile(std::filesystem::exists(path)?path:"TP_2023192003_CLIENT/client_sample/assets/ui/menu/resident-talk.png");
+            t.setSmooth(false);return t;
+        }();
+        const auto size=icon.getSize();
+        if(!size.x || !size.y || !area.width)return;
+        sf::Sprite sprite(icon);sprite.setPosition(area.left,area.top);
+        sprite.setScale(area.width/size.x,area.height/size.y);target.draw(sprite);
     }
     void draw(sf::RenderTarget& target,const sf::Font& font,const TownNpcRenderer& renderer,float seconds) const {
         if(!visible())return;

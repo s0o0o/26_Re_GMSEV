@@ -96,7 +96,7 @@ int main() {
     assert(players.count(enemy.id) == 0);
     id_input = 321;
     inputNickname = sf::String(L"\uD584\uCC0C");
-    inputAccountId = "321";
+    inputAccountId = "1234567";
     choosingNickname = true;
     frame.clear();
     drawStartScreen(frame,inputNickname);

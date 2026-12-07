@@ -441,11 +441,22 @@ void syncResidentQuestContext() {
     else if(townWalkQuest.stage()==town_walk_quest::Stage::Reported)
         townDialoguePanel().setExperienceContext(residentExperienceQuest,fieldInvestigationPanel().state,fieldDiscovery.active());
 }
+sf::FloatRect townDialoguePromptArea(const town_dialogue::Candidates& candidates,float seconds) {
+    const auto* resident=town_dialogue::nearest(avatar.position,candidates);
+    if(!resident)return {};
+    const auto& actor=players.at(resident->id);
+    const auto position=actor.townMotion.sample(seconds);
+    const auto frame=TownNpcRenderer::frame(resident->type,seconds,actor.townMotion.facing);
+    const float cx=(position.x-g_left_x)*50.f+25.f;
+    const float top=(position.y-g_top_y)*50.f+46.f-frame.height*2.f;
+    return {std::round(cx-44.f),std::round(top-91.f),88.f,63.2f};
+}
 bool handleTownDialogueInput(const sf::Event& event,sf::Vector2f point) {
     syncResidentQuestContext();
-    const bool consumed=townDialoguePanel().handle(event,point,avatar.position,townDialogueCandidates(),
+    const auto candidates=townDialogueCandidates();
+    const bool consumed=townDialoguePanel().handle(event,point,avatar.position,candidates,
         fieldJournalPanel().visible() || fieldInvestigationPanel().visible() || isChatMode || wardrobeState.visible() || fieldMapPanel().visible() || travelState.pending(),
-        travelState.status!=world_travel::ClientStatus::Disconnected);
+        travelState.status!=world_travel::ClientStatus::Disconnected,townDialoguePromptArea(candidates,combatClock.getElapsedTime().asSeconds()));
     if(townDialoguePanel().takeGuideRequest()) {explorationGuide.select(fieldDiscovery);townDialoguePanel().showGuide(explorationGuide);}
     if(townDialoguePanel().takeQuestRequest()) {
         const bool experienceReply=townDialoguePanel().state.type==101 || townWalkQuest.stage()==town_walk_quest::Stage::Reported;
@@ -472,9 +483,9 @@ void drawTownDialogueUi(sf::RenderTarget& target) {
     syncResidentQuestContext();
     if(townDialoguePanel().visible()) townDialoguePanel().draw(target,gameFont(),townNpcRenderer(),combatClock.getElapsedTime().asSeconds());
     else if(!isChatMode && !wardrobeState.visible() && !fieldMapPanel().visible() && !travelState.pending()
+        && !fieldJournalPanel().visible() && !fieldInvestigationPanel().visible()
         && travelState.status!=world_travel::ClientStatus::Disconnected) {
-        const auto* c=town_dialogue::nearest(avatar.position,candidates);
-        if(c) townDialoguePanel().drawPrompt(target,gameFont(),c->type);
+        townDialoguePanel().drawPrompt(target,townDialoguePromptArea(candidates,combatClock.getElapsedTime().asSeconds()));
     }
 }
 void moveAvatar(world_regions::Position next) {
@@ -1053,7 +1064,7 @@ void drawStartScreen(sf::RenderTarget& window, const sf::String& nickname) {
     field.setFillColor({248,248,248});
     window.draw(field);
     PixelText fieldLabel(choosingNickname ? "NAME:" : "ID:",gameFont(),28);
-    centerText(fieldLabel,{247,641,120,64});
+    centerText(fieldLabel,{247,641,choosingNickname?112.f:76.f,64});
     fieldLabel.setFillColor(sf::Color(72,20,10));
     window.draw(fieldLabel);
     sf::RectangleShape hint({650,45});
@@ -1068,7 +1079,8 @@ void drawStartScreen(sf::RenderTarget& window, const sf::String& nickname) {
 	idInputText.setString(choosingNickname ? nickname : inputAccountId);
 	idInputText.setCharacterSize(38);
 	idInputText.setFillColor(sf::Color::Black);
-    centerText(idInputText,{367,641,286,64});
+    const float inputLeft=choosingNickname?367.f:335.f;
+    centerText(idInputText,{inputLeft,641,653.f-inputLeft,64});
     window.draw(idInputText);
     PixelText prompt;
     prompt.setFont(gameFont());

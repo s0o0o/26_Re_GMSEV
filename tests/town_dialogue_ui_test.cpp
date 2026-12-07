@@ -26,10 +26,25 @@ int main() {
     release(sf::Keyboard::E);assert(key(sf::Keyboard::R) && !travelState.pending());
     assert(key(sf::Keyboard::Enter) && townDialoguePanel().state.page==1);key(sf::Keyboard::Enter);assert(townDialoguePanel().state.page==1);
     release(sf::Keyboard::Enter);assert(key(sf::Keyboard::E) && !townDialoguePanel().visible());release(sf::Keyboard::E);
+    assert(key(sf::Keyboard::Space) && townDialoguePanel().visible());
+    assert(key(sf::Keyboard::Space) && townDialoguePanel().state.page==0);
+    release(sf::Keyboard::Space);key(sf::Keyboard::Escape);
+    const auto prompt=[&]{return townDialoguePromptArea(townDialogueCandidates(),combatClock.getElapsedTime().asSeconds());};
+    assert(prompt().width>0);
+    {
+        sf::RenderTexture frame;assert(frame.create(900,800));frame.clear();
+        clubhouseRenderer().draw(frame,avatar.position.region,g_left_x,g_top_y);
+        avatar=OBJECT(hamsterCustomizer().worldTexture(0,0,0,0),0,0,48,48);
+        avatar.position={world_regions::Id::Clubhouse,12,10};avatar.id=0;avatar.show();
+        drawWorldActors(frame,combatClock.getElapsedTime().asSeconds());
+        drawTownDialogueUi(frame);frame.display();
+        assert(frame.getTexture().copyToImage().saveToFile((root/"build/tests/resident-head-prompt.png").string()));
+    }
     auto click=[&](sf::FloatRect r) {const auto pixel=window.mapCoordsToPixel({r.left+r.width/2,r.top+r.height/2});
         e={};e.type=sf::Event::MouseButtonPressed;e.mouseButton.button=sf::Mouse::Left;handleTownDialogueInput(e,window.mapPixelToCoords(pixel));
         e.type=sf::Event::MouseButtonReleased;handleTownDialogueInput(e,window.mapPixelToCoords(pixel));};
-    click(TownDialoguePanel::prompt);assert(townDialoguePanel().visible());click(TownDialoguePanel::nextButton);assert(townDialoguePanel().state.page==1);
+    click({395,584,300,38});assert(!townDialoguePanel().visible());
+    click(prompt());assert(townDialoguePanel().visible());click(TownDialoguePanel::nextButton);assert(townDialoguePanel().state.page==1);
     click(TownDialoguePanel::closeButton);assert(!townDialoguePanel().visible());
     key(sf::Keyboard::E);release(sf::Keyboard::E);
     sc_packet_move moved{};moved.size=sizeof(moved);moved.type=S2C_P_MOVE;moved.id=town_npcs::baseId;moved.region=1;moved.x=14;moved.y=9;
@@ -57,12 +72,13 @@ int main() {
                 world_character::place(actor,(avatar.position.x-g_left_x)*50.f,(avatar.position.y-g_top_y)*50.f);out.draw(actor);
                 townDialoguePanel().draw(out,gameFont(),townNpcRenderer(),page*.4f);out.display();
                 assert(out.getTexture().copyToImage().saveToFile((root/("build/tests/dialogue-"+std::to_string(resident.type)+"-"+std::to_string(page)+"-"+std::to_string(size.x)+"x"+std::to_string(size.y)+".png")).string()));
-                click(TownDialoguePanel::closeButton);assert(!townDialoguePanel().visible());click(TownDialoguePanel::prompt);assert(townDialoguePanel().visible());townDialoguePanel().state.page=page;
+                click(TownDialoguePanel::closeButton);assert(!townDialoguePanel().visible());click(prompt());assert(townDialoguePanel().visible());townDialoguePanel().state.page=page;
             }
         }
         key(sf::Keyboard::Escape);assert(!townDialoguePanel().visible());
     }
     key(sf::Keyboard::E);release(sf::Keyboard::E);moveAvatar({world_regions::Id::SunnyPeak,10,10});assert(!townDialoguePanel().visible());
+    assert(!key(sf::Keyboard::Space));release(sf::Keyboard::Space);
     moveAvatar({world_regions::Id::Clubhouse,14,15});key(sf::Keyboard::E);release(sf::Keyboard::E);gameConnectionLost();assert(!townDialoguePanel().visible());
     assert(!key(sf::Keyboard::E));release(sf::Keyboard::E);
     travelState={};wardrobeState={};players.clear();fieldDiscovery.start();
