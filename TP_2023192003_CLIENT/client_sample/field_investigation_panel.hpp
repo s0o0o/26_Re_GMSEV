@@ -44,16 +44,16 @@ public:
         if(!active)return;
         if(visible()){
             const auto* l=field_investigation::byId(state.target());if(!l)return;
-            box(out,{395,390,490,230});text(out,font,std::to_string(l->id)+"  "+l->name,{415,404,450,32},25);
+            box(out,{395,390,490,230});text(out,font,l->name,{415,404,450,32},25);
             text(out,font,description(l->id),{415,450,365,62},19);
             const auto phase=state.progress(now);const sf::Color colors[]={{187,85,117},{55,119,170},{111,102,80},{153,104,44},{79,131,65}};
             for(int i=0;i<3;++i){sf::RectangleShape mark(l->id==2?sf::Vector2f(30-i*5.f,3):sf::Vector2f(5,5));mark.setFillColor(colors[l->id-1]);mark.setPosition(805+i*9.f+(l->id==5?phase*12:0),464+i*10.f-(state.running()?std::sin(phase*6.28f+i)*6:0));out.draw(mark);}
-            const auto label=state.running()?sf::String(L"관찰 중... ")+std::to_string(static_cast<int>(phase*100))+"%":state.cooling(now)?sf::String(L"잠시 기다려 줘"):sf::String(L"[F] ")+action(l->id)+(state.completed(l->id)?L" 다시":L"");
+            const auto label=state.running()?sf::String(L"관찰 중... ")+std::to_string(static_cast<int>(phase*100))+"%":state.cooling(now)?sf::String(L"잠시 기다려 줘"):sf::String(action(l->id))+(state.completed(l->id)?L" 다시":L"");
             box(out,actionButton,{242,212,155});text(out,font,label,actionButton,19);
-            text(out,font,state.completed(l->id)?L"상호작용 완료 보상 없음":L"조사 완료 F로 짧게 관찰",{410,558,280,22},15);
+            text(out,font,state.completed(l->id)?L"상호작용 완료 보상 없음":L"조사 완료 · 짧게 관찰",{410,558,280,22},15);
             hud_menu::icons().drawClose(out,closeButton,armed_==2);
         }else if(const auto id=field_investigation::nearest(p)){
-            box(out,prompt);text(out,font,sf::String(L"[E] ")+field_investigation::byId(id)->name+L" 조사",prompt,20);
+            box(out,prompt);text(out,font,sf::String(field_investigation::byId(id)->name)+L" 조사",prompt,20);
         }
     }
 };

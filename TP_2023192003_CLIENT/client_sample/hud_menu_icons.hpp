@@ -50,7 +50,7 @@ public:
             sprite.setColor(disabled?sf::Color(165,165,165,170):pressed?sf::Color(220,185,145):sf::Color::White);target.draw(sprite);
         }
         if(icon==Icon::ReturnHome || icon==Icon::Close)return;
-        const wchar_t* names[]={L"[M] \uC9C0\uB3C4",L"[W] \uC637\uC7A5",L"[J] \uC218\uCCA9"};
+        const wchar_t* names[]={L"\uC9C0\uB3C4",L"\uC637\uC7A5",L"\uC218\uCCA9"};
         PixelText label(names[static_cast<int>(icon)],font,16);label.setFillColor({72,46,37,static_cast<sf::Uint8>(disabled?160:255)});label.setOutlineColor({255,248,228});label.setOutlineThickness(1);
         centerText(label,{area.left,area.top+86,area.width,22});target.draw(label);
     }

@@ -51,7 +51,7 @@ int main(){
     }
     auto capture=[&](const std::string& name,ChatPanel& panel,bool connected,bool integrated=false,sf::Vector2u size={900,800}) {
         sf::RenderTexture out;assert(out.create(size.x,size.y));out.clear({32,24,24});auto fit=display_layout::fit(size.x,size.y);sf::View view({0,0,900,800});view.setViewport({fit.left/size.x,fit.top/size.y,fit.width/size.x,fit.height/size.y});out.setView(view);clubhouseRenderer().draw(out,world_regions::Id::Clubhouse,g_left_x,g_top_y);drawProfileHud(out);panel.draw(out,gameFont(),connected);
-        if(integrated){explorationGuide.select(fieldDiscovery);drawExplorationGuidance(out,gameFont(),explorationGuide,avatar.position);townDialoguePanel().drawPrompt(out,{510,510,88,63.2f});}
+        if(integrated){explorationGuide.select(fieldDiscovery);drawExplorationGuidance(out,gameFont(),explorationGuide,avatar.position);townDialoguePanel().drawPrompt(out,{534,532,40,42});}
         out.display();assert(out.getTexture().copyToImage().saveToFile((root/("build/tests/chat-state-"+name+".png")).string()));
     };
     nearMonCnt=0;ChatPanel history;history.visible=true;history.place(0,true);std::string longKorean;for(int i=0;i<2;++i)longKorean+=u8"꽃길에서 친구들과 함께 산책해요 ";assert(chat_rules::valid(longKorean));

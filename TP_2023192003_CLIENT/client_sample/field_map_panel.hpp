@@ -87,8 +87,9 @@ public:
                 ring.setOutlineColor({124,62,20});ring.setOutlineThickness(3);target.draw(ring);
             }
             marker(target,pt,record.visited(landmark.id)?sf::Color(146,190,113):sf::Color(242,212,155),7);
-            text(target,font,std::to_string(landmark.id),{pt.x-10,pt.y-10,20,20},14);
-            text(target,font,std::to_string(landmark.id)+"  "+landmark.name,{555,260+(landmark.id-1)*52.f,250,28},19);
+            const float labelLeft=std::clamp(pt.x-60.f,mapArea.left,mapArea.left+mapArea.width-120.f);
+            text(target,font,landmark.name,{labelLeft,pt.y+10,120,18},13);
+            text(target,font,landmark.name,{555,260+(landmark.id-1)*52.f,250,28},19);
             sf::String status=record.visited(landmark.id)?L"방문 완료":L"아직 미방문";
             if(landmark.id==goal){using K=resident_quest_log::GoalKind;status=quest?(log.goal.kind==K::Inspect?L"조사 목표":log.goal.kind==K::Experience?L"체험 목표":L"방문 목표"):L"목표";status+=record.visited(landmark.id)?L" / 방문 완료":L" / 미방문";}
             text(target,font,status,{555,288+(landmark.id-1)*52.f,250,20},15);

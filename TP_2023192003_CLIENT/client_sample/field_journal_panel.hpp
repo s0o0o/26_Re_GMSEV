@@ -57,20 +57,20 @@ auto normalize=[&](){const auto v=resident_quest_log::visible(log,activeOnly_);i
         if(questTab_ && log.active){ResidentQuestLogView::draw(out,font,log,selectedQuest_,closeButton,activeOnly_);return;}
         UI::box(out,{395,170,490,490});UI::text(out,font,L"접속 중 탐험 수첩",{415,182,440,32},25);
         UI::text(out,font,sf::String(L"방문 ")+std::to_string(record.count())+L"/5 조사 "+std::to_string(field_journal::inspected(state))+L"/5 체험 "+std::to_string(field_journal::completed(state))+L"/5",{415,225,440,24},18);
-        UI::text(out,font,L"장소 / 방향키로 선택",{415,260,260,22},15);UI::text(out,font,L"방문   조사   체험",{685,260,170,22},15);
-        for(const auto& l:field_landmarks::all){if(l.id==selected_)UI::box(out,row(l.id),{242,212,155});UI::text(out,font,std::to_string(l.id)+" "+l.name,{415,row(l.id).top,260,36},17);
+        UI::text(out,font,L"장소",{415,260,260,22},15);UI::text(out,font,L"방문   조사   체험",{685,260,170,22},15);
+        for(const auto& l:field_landmarks::all){if(l.id==selected_)UI::box(out,row(l.id),{242,212,155});UI::text(out,font,l.name,{415,row(l.id).top,260,36},17);
             const bool done[]={record.visited(l.id),state.inspected(l.id),state.completed(l.id)};for(int i=0;i<3;++i)UI::text(out,font,done[i]?L"O":L"-",{685+i*56.f,row(l.id).top,56,36},18);}
         UI::text(out,font,UI::description(selected_),{415,490,440,56},17);
         sf::String next=L"다섯 곳의 체험 완료! 보상은 없어.";
-        if(const auto id=field_journal::next(record,state)){const auto* l=field_investigation::byId(id);next=sf::String(L"다음 ")+std::to_string(id)+" "+l->name;
-            const auto d=field_journal::distance(p,id);next+=d>=0?sf::String(L" 좌표 거리 ")+std::to_string(d):sf::String(L" R로 필드 이동");}
+        if(const auto id=field_journal::next(record,state)){const auto* l=field_investigation::byId(id);next=sf::String(L"다음 ")+l->name;
+            const auto d=field_journal::distance(p,id);next+=d>=0?sf::String(L" 좌표 거리 ")+std::to_string(d):sf::String(L" 필드로 이동");}
         sf::String limit=L"읽기로 완료되지 않아 재접속 초기화";
         if(quest){const auto goal=resident_experience_guidance::next(record.active(),*quest,state);
             if(goal.kind!=resident_experience_guidance::Kind::None){next=L"의뢰: "+experienceNextText(goal,p);
                 limit=sf::String(L"체험 의뢰 ")+std::to_string(quest->progress(state))+L"/2 재접속 초기화 보상 없음";}}
         if(log.goal.questId){next=sf::String(log.pinned?L"추적: ":L"의뢰: ")+questGoalText(log.goal,p);}
         UI::text(out,font,next,{410,556,460,26},16);UI::text(out,font,limit,{410,589,460,22},14);
-        if(log.active){UI::box(out,ResidentQuestLogView::navigation,{242,212,155});UI::text(out,font,L"[Tab] 주민 의뢰",ResidentQuestLogView::navigation,15);}
+        if(log.active){UI::box(out,ResidentQuestLogView::navigation,{242,212,155});UI::text(out,font,L"주민 의뢰",ResidentQuestLogView::navigation,15);}
         hud_menu::icons().drawClose(out,closeButton,armed_==7);
     }
 };

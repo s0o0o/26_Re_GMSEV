@@ -76,7 +76,7 @@ public:
     bool takeGuideRequest() {const bool value=guideRequested_;guideRequested_=false;return value;}
     void showGuide(const exploration_guidance::State& guide) {
         questReply_=false;
-        if(const auto* goal=guide.landmark()) guideReply_=sf::String(std::to_string(goal->id)+"  "+goal->name)+L"\uc73c\ub85c \uac00 \ubcf4\uc790!\nM \uc9c0\ub3c4\uc5d0\uc11c \ubaa9\ud45c\ub97c \ud655\uc778\ud574.";
+        if(const auto* goal=guide.landmark()) guideReply_=sf::String(goal->name)+L"\uc73c\ub85c \uac00 \ubcf4\uc790!\n\uc9c0\ub3c4\uc5d0\uc11c \ubaa9\ud45c\ub97c \ud655\uc778\ud574.";
         else guideReply_=guide.active()?L"\ubaa8\ub4e0 \ud0d0\ud5d8 \uc9c0\uc810\uc744 \ub458\ub7ec\ubd24\uc5b4!\n\ucc9c\ucc9c\ud788 \uc26c\uc5c8\ub2e4\uac00 \ub610 \ub9cc\ub098.":L"\uc811\uc18d \uc0c1\ud0dc\ub97c \ud655\uc778\ud55c \ub4a4\n\ub2e4\uc2dc \uc774\uc57c\uae30\ud574 \uc918.";
     }
     static const wchar_t* line(int type,int page) {
@@ -137,8 +137,9 @@ public:
         }();
         const auto size=icon.getSize();
         if(!size.x || !size.y || !area.width)return;
-        sf::Sprite sprite(icon);sprite.setPosition(area.left,area.top);
-        sprite.setScale(area.width/size.x,area.height/size.y);target.draw(sprite);
+        const sf::IntRect bubble{30,27,50,52};
+        sf::Sprite sprite(icon,bubble);sprite.setPosition(area.left,area.top);
+        sprite.setScale(area.width/bubble.width,area.height/bubble.height);target.draw(sprite);
     }
     void draw(sf::RenderTarget& target,const sf::Font& font,const TownNpcRenderer& renderer,float seconds) const {
         if(!visible())return;
@@ -157,21 +158,21 @@ public:
         stepped(target,{572,683,301,60},{234,224,209});
         left(target,font,bodyText(),{580,685,285,35},16);
         if(questResident()) {
-            auto label=questStage_==town_walk_quest::Stage::Available?sf::String(L"[Q] \uc0b0\ucc45 \uc758\ub8b0 \ubc1b\uae30 (\ubcf4\uc0c1 \uc5c6\uc74c)"):
-                questStage_==town_walk_quest::Stage::Ready?sf::String(L"[Q] Boss\uc5d0\uac8c \ubcf4\uace0\ud558\uae30"):
+            auto label=questStage_==town_walk_quest::Stage::Available?sf::String(L"\uc0b0\ucc45 \uc758\ub8b0 \ubc1b\uae30 (\ubcf4\uc0c1 \uc5c6\uc74c)"):
+                questStage_==town_walk_quest::Stage::Ready?sf::String(L"Boss\uc5d0\uac8c \ubcf4\uace0\ud558\uae30"):
                 questStage_==town_walk_quest::Stage::Reported?sf::String(L"\uc0b0\ucc45 \ubcf4\uace0 \uc644\ub8cc (\uc811\uc18d \uc911)"):
-                sf::String(L"[Q] \uc9c4\ud589 \ud655\uc778 ")+std::to_string(questProgress_)+"/2"+L" (\uc811\uc18d \uc911)";
-            if(experienceMode_)label=questStage_==town_walk_quest::Stage::Available?sf::String(L"[Q] 체험 의뢰 받기 (보상 없음)"):
-                questStage_==town_walk_quest::Stage::Ready?sf::String(L"[Q] Boss에게 체험 보고하기"):
+                sf::String(L"\uc9c4\ud589 \ud655\uc778 ")+std::to_string(questProgress_)+"/2"+L" (\uc811\uc18d \uc911)";
+            if(experienceMode_)label=questStage_==town_walk_quest::Stage::Available?sf::String(L"체험 의뢰 받기 (보상 없음)"):
+                questStage_==town_walk_quest::Stage::Ready?sf::String(L"Boss에게 체험 보고하기"):
                 questStage_==town_walk_quest::Stage::Reported?sf::String(L"체험 보고 완료 (재접속 초기화)"):
-                sf::String(L"[Q] 체험 진행 확인 ")+std::to_string(questProgress_)+L"/2 (접속 중)";
-            if(pashminaMode_ && questStage_==town_walk_quest::Stage::Ready)label=L"[Q] Pashmina에게 체험 보고하기";
+                sf::String(L"체험 진행 확인 ")+std::to_string(questProgress_)+L"/2 (접속 중)";
+            if(pashminaMode_ && questStage_==town_walk_quest::Stage::Ready)label=L"Pashmina에게 체험 보고하기";
             const auto qualifier=label.find(L" (");
             if(qualifier!=sf::String::InvalidPos)label.erase(qualifier,label.getSize()-qualifier);
             stepped(target,questButton,questEnabled_?sf::Color(244,220,177):sf::Color(226,218,203));
             text(target,font,label,questButton,13);
         }
-        stepped(target,guideButton,{244,220,177});text(target,font,L"[G] 탐험 안내",guideButton,14);
+        stepped(target,guideButton,{244,220,177});text(target,font,L"탐험 안내",guideButton,14);
         text(target,font,state.page?L"마치기":L"다음",nextButton,14);
         hud_menu::icons().drawClose(target,closeButton,armed_==3);
     }

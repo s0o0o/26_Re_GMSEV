@@ -44,7 +44,7 @@ public:
         button.setOutlineColor({130,79,28}); button.setOutlineThickness(-2);
         target.draw(button);
         sf::String label=state.pending() ? sf::String(L"\uC774\uB3D9 \uD655\uC778 \uC911...")
-            : region==world_regions::Id::Clubhouse ? sf::String(L"[R] \uD544\uB4DC\uB85C \uB098\uAC00\uAE30")
+            : region==world_regions::Id::Clubhouse ? sf::String(L"\uD544\uB4DC\uB85C \uB098\uAC00\uAE30")
             : sf::String(L"\u2190");
         PixelText text(label,font,22); text.setFillColor({66,39,24}); centerText(text,area); target.draw(text);
         }

@@ -457,7 +457,7 @@ sf::FloatRect townDialoguePromptArea(const town_dialogue::Candidates& candidates
     const auto frame=TownNpcRenderer::frame(resident->type,seconds,actor.townMotion.facing);
     const float cx=(position.x-g_left_x)*50.f+25.f;
     const float top=(position.y-g_top_y)*50.f+46.f-frame.height*2.f;
-    return {std::round(cx-44.f),std::round(top-91.f),88.f,63.2f};
+    return {std::round(cx-20.f),std::round(top-69.f),40.f,42.f};
 }
 bool handleTownDialogueInput(const sf::Event& event,sf::Vector2f point) {
     syncResidentQuestContext();
