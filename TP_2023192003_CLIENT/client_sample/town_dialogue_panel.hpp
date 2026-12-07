@@ -143,11 +143,14 @@ public:
     void draw(sf::RenderTarget& target,const sf::Font& font,const TownNpcRenderer& renderer,float seconds) const {
         if(!visible())return;
         box(target,panel,{252,247,235});
-        box(target,{468,663,98,114},{255,239,213});
+        const sf::FloatRect portraitFrame{468,671,98,98},face{472,675,90,90};
+        box(target,portraitFrame,{255,239,213});
         const auto rect=TownNpcRenderer::frame(state.type,seconds);
-        if(!profile_portraits::atlas().draw(target,1+state.type-town_npcs::firstType,{472,667,90,105})){
-            sf::Sprite portrait(renderer.texture(state.type),rect);portrait.setScale(2,2);
-            portrait.setPosition(517.f-rect.width,720.f-rect.height);target.draw(portrait);
+        if(!profile_portraits::atlas().draw(target,1+state.type-town_npcs::firstType,face)){
+            const auto scale=(std::min)(face.width/rect.width,face.height/rect.height);
+            sf::Sprite portrait(renderer.texture(state.type),rect);portrait.setScale(scale,scale);
+            portrait.setPosition(face.left+std::floor((face.width-rect.width*scale)/2),
+                                 face.top+std::floor((face.height-rect.height*scale)/2));target.draw(portrait);
         }
         left(target,font,town_npcs::byType(state.type)->name,{574,660,195,22},18);
         text(target,font,guideReply_.isEmpty()?sf::String(std::to_string(state.page+1)+" / 2"):sf::String(questReply_?(experienceMode_?L"체험":L"산책"):L"안내"),{825,661,48,20},13);

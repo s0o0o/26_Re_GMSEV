@@ -2,10 +2,12 @@
 #include <SFML/Graphics.hpp>
 #include <array>
 #include <algorithm>
+#include <cmath>
 
 namespace profile_portraits {
 class Portraits {
     std::array<sf::Texture,4> textures_;
+    std::array<sf::IntRect,4> visible_{};
 public:
     bool load(const std::string& file) {
         sf::Image sheet;
@@ -17,6 +19,14 @@ public:
             cell.create(cells[i].width,cells[i].height,sf::Color::Transparent);
             cell.copy(sheet,0,0,cells[i]);
             cell.createMaskFromColor(sf::Color::White);
+            int left=cells[i].width,top=cells[i].height,right=-1,bottom=-1;
+            for(int y=0;y<cells[i].height;++y)for(int x=0;x<cells[i].width;++x){
+                if(!cell.getPixel(x,y).a)continue;
+                left=(std::min)(left,x);top=(std::min)(top,y);
+                right=(std::max)(right,x);bottom=(std::max)(bottom,y);
+            }
+            if(right<left || bottom<top)return false;
+            visible_[i]={left,top,right-left+1,bottom-top+1};
             if(!textures_[i].loadFromImage(cell))return false;
             textures_[i].setSmooth(false);
         }
@@ -25,11 +35,12 @@ public:
     bool draw(sf::RenderTarget& out,unsigned index,sf::FloatRect area,sf::RenderStates states={}) const {
         if(index>=textures_.size() || !textures_[index].getSize().x)return false;
         const auto& texture=textures_[index];
-        const auto size=texture.getSize();
-        const float scale=(std::min)(area.width/size.x,area.height/size.y);
-        sf::Sprite face(texture);
+        const auto crop=visible_[index];
+        const float scale=(std::min)(area.width/crop.width,area.height/crop.height);
+        sf::Sprite face(texture,crop);
         face.setScale(scale,scale);
-        face.setPosition(area.left+(area.width-size.x*scale)/2,area.top+(area.height-size.y*scale)/2);
+        face.setPosition(area.left+std::floor((area.width-crop.width*scale)/2),
+                         area.top+std::floor((area.height-crop.height*scale)/2));
         out.draw(face,states);
         return true;
     }
