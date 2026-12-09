@@ -233,6 +233,30 @@ public:
         position=next;
     }
 
+    void placeWorldSprite(float sceneSeconds) {
+        const float x=(position.x-g_left_x)*static_cast<float>(TILE_WIDTH);
+        const float y=(position.y-g_top_y)*static_cast<float>(TILE_WIDTH);
+        if (id >= 0 && id < MAX_USER) {
+            world_character::place(m_sprite,x,y);
+            if(id==g_myid){
+                const auto seconds=sceneSeconds>=0.f?sceneSeconds:combatClock.getElapsedTime().asSeconds();
+                m_sprite.setScale(world_character::scale,world_character::idleScaleY(seconds-lastWorldMove));
+            }
+        } else if(town_npcs::hostile(_monType))world_character::placeMonster(m_sprite,x,y);
+        else m_sprite.setPosition(x+1.f,y+1.f);
+    }
+    void drawWorldShadow(sf::RenderTarget& target,float sceneSeconds) {
+        if(!m_showing) return;
+        if(town_npcs::isResident(_monType)) {
+            const auto sample=townMotion.sample(sceneSeconds);
+            field_lighting::drawActorShadow(target,townNpcRenderer().worldSprite(_monType,
+                (sample.x-g_left_x)*50.f,(sample.y-g_top_y)*50.f,sceneSeconds,townMotion.facing));
+        } else {
+            placeWorldSprite(sceneSeconds);
+            field_lighting::drawActorShadow(target,m_sprite);
+        }
+    }
+
 	void draw(sf::RenderTarget* output=nullptr,float sceneSeconds=-1.f) {
         auto& target=output?*output:*g_window;
 		if (false == m_showing) return;
@@ -242,16 +266,9 @@ public:
             townNpcRenderer().draw(target,_monType,(position.x-g_left_x)*50.f,(position.y-g_top_y)*50.f,gameFont(),name,seconds,townMotion.facing);
             return;
         }
-		float rx = (position.x - g_left_x) * TILE_WIDTH + 1;
-		float ry = (position.y - g_top_y) * TILE_WIDTH + 1;
-		        if (id >= 0 && id < MAX_USER) {
-            world_character::place(m_sprite,rx-1.f,ry-1.f);
-            if(id==g_myid){
-                const auto seconds=sceneSeconds>=0.f?sceneSeconds:combatClock.getElapsedTime().asSeconds();
-                m_sprite.setScale(world_character::scale,world_character::idleScaleY(seconds-lastWorldMove));
-            }
-        } else if(town_npcs::hostile(_monType))world_character::placeMonster(m_sprite,rx-1.f,ry-1.f);
-        else m_sprite.setPosition(rx,ry);
+        placeWorldSprite(sceneSeconds);
+        const float rx=(position.x-g_left_x)*static_cast<float>(TILE_WIDTH)+1.f;
+        const float ry=(position.y-g_top_y)*static_cast<float>(TILE_WIDTH)+1.f;
 		target.draw(m_sprite);
 		if (m_mess_end_time < chrono::system_clock::now()) {
 			if (id != g_myid) {
@@ -948,6 +965,8 @@ void drawWorldActors(sf::RenderTarget& output,float sceneSeconds) {
     std::sort(visible.begin(),visible.end(),[](const Entry& a,const Entry& b){
         return a.feetY!=b.feetY?a.feetY<b.feetY:a.actor->id<b.actor->id;
     });
+    if(avatar.position.region==world_regions::Id::SunnyPeak)
+        for(const auto& entry:visible)entry.actor->drawWorldShadow(output,sceneSeconds);
     for(const auto& entry:visible)entry.actor->draw(&output,sceneSeconds);
     for(const auto& entry:visible){
         const auto& actor=*entry.actor;

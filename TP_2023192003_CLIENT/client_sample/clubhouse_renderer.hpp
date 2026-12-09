@@ -4,6 +4,7 @@
 #include "../../shared/world_layout.hpp"
 #include "ui_alignment.hpp"
 #include "field_renderer.hpp"
+#include "field_lighting.hpp"
 
 class ClubhouseRenderer {
     sf::Texture texture_;
@@ -11,6 +12,7 @@ class ClubhouseRenderer {
     sf::Texture regionNames_;
     sf::Texture sunnyName_;
     FieldRenderer field_;
+    mutable field_lighting::TerrainLight light_;
 public:
     const FieldRenderer& fieldRenderer() const { return field_; }
     bool load(const std::string& path) {
@@ -34,17 +36,20 @@ public:
         field.create(320,288);
         field.copy(source,0,0,{921,1,320,288});
         if (!outdoor_.loadFromImage(field)) return false;
-        outdoor_.setSmooth(false); return field_.load(source);
+        outdoor_.setSmooth(false);
+        light_.load();
+        return field_.load(source);
     }
-    void draw(sf::RenderTarget& target,world_regions::Id region,int left,int top) const {
+    void draw(sf::RenderTarget& target,world_regions::Id region,int left,int top,bool lighting=true) const {
         const bool field = region==world_regions::Id::SunnyPeak;
         sf::RectangleShape backdrop(target.getView().getSize());
         backdrop.setFillColor({48,32,37}); target.draw(backdrop);
         sf::Sprite room(field ? outdoor_ : texture_);
         room.setScale(50.f/16,50.f/16);
         room.setPosition(-left*50.f,-top*50.f);
-        target.draw(room);
-        if(field) field_.draw(target,left,top);
+        const auto* shader=field && lighting ? light_.prepare(left,top) : nullptr;
+        target.draw(room,shader);
+        if(field) field_.draw(target,left,top,shader);
         sf::RectangleShape portal({42,12});
         portal.setFillColor({242,212,155}); portal.setOutlineColor({130,86,54}); portal.setOutlineThickness(2);
         portal.setPosition((10-left)*50.f+4,(field ? 12-top : 14-top)*50.f+28);

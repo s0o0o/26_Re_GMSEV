@@ -38,12 +38,17 @@ public:
         return true;
     }
     const sf::Texture& texture(int type) const { return textures_.at(type-town_npcs::firstType); }
-    void draw(sf::RenderTarget& target,int type,float tileX,float tileY,const sf::Font& font,const std::string& name,float seconds=0,town_motion::Facing facing=town_motion::Down) const {
-        if(!town_npcs::isResident(type)) return;
+    sf::Sprite worldSprite(int type,float tileX,float tileY,float seconds,town_motion::Facing facing) const {
         const auto rect=frame(type,seconds,facing);
         sf::Sprite sprite(texture(type),rect);
         sprite.setScale(facing==town_motion::Right && type!=102 ? -2.f : 2.f,2.f); sprite.setOrigin(rect.width/2.f,static_cast<float>(rect.height));
-        sprite.setPosition(tileX+25.f,tileY+46.f); target.draw(sprite);
+        sprite.setPosition(tileX+25.f,tileY+46.f);
+        return sprite;
+    }
+    void draw(sf::RenderTarget& target,int type,float tileX,float tileY,const sf::Font& font,const std::string& name,float seconds=0,town_motion::Facing facing=town_motion::Down) const {
+        if(!town_npcs::isResident(type)) return;
+        const auto sprite=worldSprite(type,tileX,tileY,seconds,facing);
+        target.draw(sprite);
         PixelText text(name,font,18); text.setFillColor({72,46,37});
         text.setOutlineColor({255,248,228}); text.setOutlineThickness(2);
         centerText(text,npcNameArea(sprite.getGlobalBounds())); target.draw(text);

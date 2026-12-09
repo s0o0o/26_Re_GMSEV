@@ -44,8 +44,9 @@ public:
     }
     DrawStats lastDraw() const { return last_; }
     field_chunks::Stats cacheStats() const { return cache_.stats(); }
-    void draw(sf::RenderTarget& target,int left,int top) const {
+    void draw(sf::RenderTarget& target,int left,int top,const sf::Shader* light=nullptr) const {
         last_={};
+        const sf::RenderStates terrain(sf::BlendAlpha,sf::Transform::Identity,&atlas_,light);
         const auto bounds=field_chunks::visible(left,top);
         for(int cy=bounds.top;cy<=bounds.bottom;++cy) for(int cx=bounds.left;cx<=bounds.right;++cx) {
             ++last_.chunks; sf::VertexArray mesh(sf::Quads),edges(sf::Quads);
@@ -66,7 +67,7 @@ public:
                     rail(edges,px,py,50,3); rail(edges,px+3,py-2,5,7);
                 }
             }
-            if(mesh.getVertexCount()) target.draw(mesh,&atlas_);
+            if(mesh.getVertexCount()) target.draw(mesh,terrain);
             if(edges.getVertexCount()) target.draw(edges);
         }
         // Small authored patches are ground decoration, never collision objects.
@@ -77,7 +78,7 @@ public:
             quad(flowers,x,y,left,top,detail==1 ? sf::Vector2i{357,8} :
                 (detail==2 ? sf::Vector2i{1068,144} : sf::Vector2i{275,60}));++last_.details;
         }
-        if(flowers.getVertexCount()) target.draw(flowers,&atlas_);
+        if(flowers.getVertexCount()) target.draw(flowers,terrain);
         for(const auto& landmark:field_landmarks::all) {
             if(!field_landmarks::nearby(landmark,left,top)) continue;
             ++last_.landmarks;

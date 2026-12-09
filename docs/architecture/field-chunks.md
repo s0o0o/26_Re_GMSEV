@@ -31,3 +31,9 @@ findPathAStar(Position,Position,maxExpanded=1024,stats)는 최대 확장 노드 
 run-field-chunks.cmd: 모든 칸 지형/충돌·BFS·LRU·씨앗 퇴거/리스폰·DB codec·탐색 예산과 실제 TCP/IOCP4worker의 청크 경계/다리/물/끝/활성/수면/귀환을 검사한다. DB는 대역이다.
 
 run-field-preview.cmd: 시작/다리/절벽/먼 모서리·충돌 진단·두 해상도와 전역 카메라 샘플의 가시 작업 상한을 검사한다. 생산 렌더러 출력이며 실제 OS/DB 게임 캡처나 FPS 측정은 아니다. 전체 빌드/회귀와 UI 검토 결과는 명세에 기록한다. 이 단계는 지형 기반이며 완성된 콘텐츠 밀도/세밀한 레벨 아트/새 NPC/실제 DB 장시간 부하를 의미하지 않는다.
+
+## 햇살봉 조명과 월드 합성
+
+[방향광 명세](../specs/field-lighting.md)와 [TerrainLight](../../TP_2023192003_CLIENT/client_sample/field_lighting.hpp)를 참고한다. `ClubhouseRenderer::loadOutdoor`가 GLSL을 준비한다. `draw`는 화면 위치에 카메라 타일 좌표를 더해 시작 배경과 청크 지형에 공통 색조 및 큰 나무의 바닥 그림자를 적용한다. 지형 셰이더를 준비하지 못하면 기존 텍스처로 렌더링한다.
+
+클라이언트는 지형과 씨앗을 그린 뒤 같은 가시 객체 목록으로 그림자와 캐릭터를 그린다. 현재 스프라이트의 투명도와 발 위치를 써서 바닥으로 투영하고 기존 Y 순서로 몸체를 합성한다. 이어서 전투 HUD와 지역 표시를 그린다. 실내는 기존 렌더 경로를 쓴다. 캐릭터 그림자는 보이는 객체당 한 번의 추가 draw로 처리한다.

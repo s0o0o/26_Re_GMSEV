@@ -3,6 +3,7 @@
 #undef main
 #include <cassert>
 #include <filesystem>
+#include <cstring>
 
 int main() {
     const auto root=std::filesystem::current_path();
@@ -12,12 +13,18 @@ int main() {
     assert(clubhouseRenderer().load("assets/maps/clubhouse-sheet.png"));
     assert(clubhouseRenderer().loadOutdoor("assets/maps/sunny-peak-sheet.png"));
     sf::RenderTexture scene,contact; assert(scene.create(900,800) && contact.create(1800,1600));
-    sf::Sprite hamster(hamsterCustomizer().worldTexture(0,0,0,0),{48,0,48,48});
+    g_myid=avatar.id=0;
+    avatar.get_sprite().setTexture(hamsterCustomizer().worldTexture(0,0,0,0));
+    avatar.get_sprite().setTextureRect({48,0,48,48});
+    avatar.show();
     const world_regions::Position positions[]={{world_regions::Id::SunnyPeak,15,9},
         {world_regions::Id::SunnyPeak,81,32},{world_regions::Id::SunnyPeak,112,129},{world_regions::Id::SunnyPeak,250,250}};
-    auto render=[&](world_regions::Position p,bool collision) {
+    auto render=[&](world_regions::Position p,bool collision,bool lighting=true,bool shadows=true) {
         const auto left=world_layout::cameraX(p),top=world_layout::cameraY(p);
-        scene.clear(); clubhouseRenderer().draw(scene,p.region,left,top);
+        avatar.move(p);
+        g_left_x=left;
+        g_top_y=top;
+        scene.clear(); clubhouseRenderer().draw(scene,p.region,left,top,lighting);
         const auto stats=clubhouseRenderer().fieldRenderer().lastDraw();
         assert(stats.chunks<=6 && stats.tiles<=18*16 && stats.details<=288 && stats.landmarks<=5);
         assert(clubhouseRenderer().fieldRenderer().cacheStats().resident<=12);
@@ -27,11 +34,42 @@ int main() {
                 sf::RectangleShape tile({50,50}); tile.setPosition(x*50.f,y*50.f); tile.setFillColor({190,24,24,105}); scene.draw(tile);
             }
         }
-        world_character::place(hamster,(p.x-left)*50.f,(p.y-top)*50.f); scene.draw(hamster);
+        if(shadows && lighting) drawWorldActors(scene,0.f);
+        else avatar.draw(&scene,0.f);
         clubhouseRenderer().drawLabel(scene,gameFont(),p.region);
         travelPanel.draw(scene,gameFont(),p.region,{});
         scene.display();
     };
+    render(positions[0],false,false);
+    const auto before=scene.getTexture().copyToImage();
+    render(positions[0],false);
+    const auto after=scene.getTexture().copyToImage();
+    assert(before.getPixel(390,310)!=after.getPixel(390,310)); // Shaded ground.
+    assert(before.getPixel(475,415)==after.getPixel(475,415)); // Opaque avatar body.
+    assert(before.getPixel(450,35)==after.getPixel(450,35)); // Region HUD.
+    render(positions[0],false,true,false);
+    const auto terrainOnly=scene.getTexture().copyToImage();
+    unsigned shadowPixels=0;
+    for(unsigned y=446;y<480;++y) for(unsigned x=476;x<550;++x)
+        shadowPixels += terrainOnly.getPixel(x,y)!=after.getPixel(x,y);
+    assert(shadowPixels>100);
+    auto mapImage=[&](world_regions::Id region,int left,bool lighting) {
+        scene.clear();
+        clubhouseRenderer().draw(scene,region,left,0,lighting);
+        scene.display();
+        return scene.getTexture().copyToImage();
+    };
+    const auto clubhouseBefore=mapImage(world_regions::Id::Clubhouse,0,false);
+    const auto clubhouseAfter=mapImage(world_regions::Id::Clubhouse,0,true);
+    assert(std::memcmp(clubhouseBefore.getPixelsPtr(),clubhouseAfter.getPixelsPtr(),900*800*4)==0);
+    const auto starter=mapImage(world_regions::Id::SunnyPeak,0,true);
+    const auto shifted=mapImage(world_regions::Id::SunnyPeak,2,true);
+    assert(starter.getPixel(690,330)==shifted.getPixel(590,330));
+    sf::Image comparison;
+    comparison.create(1800,800);
+    comparison.copy(before,0,0);
+    comparison.copy(after,900,0);
+    assert(comparison.saveToFile((root/"build/tests/field-lighting-comparison.png").string()));
     for(int i=0;i<4;++i) {
         render(positions[i],false);
         const auto path=root/("build/tests/field-view-"+std::to_string(i)+".png");

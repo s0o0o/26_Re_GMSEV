@@ -64,8 +64,15 @@ int main() {
         scene.clear();
         clubhouseRenderer().draw(scene,avatar.position.region,g_left_x,g_top_y);
         if(order==0) drawWorldActors(scene,0.f);
-        else if(order==1) { remote.draw(&scene,0.f); avatar.draw(&scene,0.f); }
-        else { avatar.draw(&scene,0.f); remote.draw(&scene,0.f); }
+        else {
+            // Include the ground pass in both references so only body ordering differs.
+            auto& back=remote.position.y<avatar.position.y?remote:avatar;
+            auto& front=remote.position.y<avatar.position.y?avatar:remote;
+            back.drawWorldShadow(scene,0.f);
+            front.drawWorldShadow(scene,0.f);
+            if(order==1) { remote.draw(&scene,0.f); avatar.draw(&scene,0.f); }
+            else { avatar.draw(&scene,0.f); remote.draw(&scene,0.f); }
+        }
         scene.display();
         return scene.getTexture().copyToImage();
     };
