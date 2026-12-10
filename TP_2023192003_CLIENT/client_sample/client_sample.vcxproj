@@ -179,6 +179,7 @@
     <Image Include="assets\ui\menu\*.png" />
     <Image Include="assets\maps\clubhouse-sheet.png" />
     <Image Include="assets\maps\sunny-peak-sheet.png" />
+    <Image Include="assets\maps\field-pickups.png" />
     <Image Include="assets\npcs\source\*.png" />
     <Image Include="assets\characters\hamtaro\*.png" />
     <Image Include="assets\characters\bijou\*.png" />

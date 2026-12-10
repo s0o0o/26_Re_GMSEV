@@ -26,11 +26,11 @@ int main() {
     initializeFieldMap();
     auto seed=field_content::seeds[0];
     assert(collectSeed(seed.x,seed.y,100));
-    assert(restoreSeeds(20099).empty());
-    auto restored=restoreSeeds(20100);
+    assert(restorePickups(20099).empty());
+    auto restored=restorePickups(20100);
     assert(restored.size() == 1 && mapTileAt(seed.x,seed.y) == 4);
-    assert(restoreSeeds(99999).empty());
+    assert(restorePickups(99999).empty());
     assert(collectSeed(seed.x,seed.y,100000));
-    assert(restoreSeeds(119999).empty());
-    assert(restoreSeeds(120000).size() == 1);
+    assert(restorePickups(119999).empty());
+    assert(restorePickups(120000).size() == 1);
 }

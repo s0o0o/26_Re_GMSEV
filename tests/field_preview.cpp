@@ -153,6 +153,26 @@ int main() {
     }
     overview.display();
     assert(overview.getTexture().copyToImage().saveToFile((root/"build/tests/field-overview.png").string()));
+    const auto pickups=field_pickups::makeLayout();
+    const world_regions::Position meadow{world_regions::Id::SunnyPeak,45,37};
+    render(meadow,false);
+    const int pickupLeft=g_left_x,pickupTop=g_top_y;
+    int pickupTiles[16][18]{};
+    for(int y=0;y<16;++y) for(int x=0;x<18;++x)
+        pickupTiles[y][x]=static_cast<int>(pickups[field_pickups::index(pickupLeft+x,pickupTop+y)]);
+    scene.clear();
+    clubhouseRenderer().draw(scene,meadow.region,pickupLeft,pickupTop);
+    const auto savePickups=[&](const char* file) {
+        drawWorldActors(scene,0.f);
+        clubhouseRenderer().drawLabel(scene,gameFont(),meadow.region);
+        scene.display();
+        assert(scene.getTexture().copyToImage().saveToFile((root/"build/tests"/file).string()));
+    };
+    savePickups("field-pickups-before.png");
+    scene.clear();
+    clubhouseRenderer().draw(scene,meadow.region,pickupLeft,pickupTop);
+    clubhouseRenderer().drawPickups(scene,&pickupTiles[0][0],18,16);
+    savePickups("field-pickups-preview.png");
     render({world_regions::Id::SunnyPeak,16,18},false);
     assert(scene.getTexture().copyToImage().saveToFile((root/"build/tests/field-starter-south.png").string()));
     assert(!field_chunks::onScreen({world_regions::Id::SunnyPeak,200,200},world_regions::Id::SunnyPeak,0,0,18,16,1));

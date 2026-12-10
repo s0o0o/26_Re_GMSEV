@@ -13,13 +13,36 @@ int main() {
     sc_packet_avatar_info oldInfo{}; oldInfo.size=sizeof(oldInfo); oldInfo.type=S2C_P_AVATAR_INFO; oldInfo.version=3;
     assert(!is_valid_server_packet(reinterpret_cast<const std::uint8_t*>(&oldInfo),sizeof(oldInfo)));
     field_chunks::Cache cache(3);
+    std::array<int,7> pickupCounts{};
+    std::array<Position,7> firstPickup{};
+    std::array<unsigned,16> sectorsWithPickups{};
     for(int y=0;y<256;++y) for(int x=0;x<256;++x) {
         const Position p{Id::SunnyPeak,x,y};
         assert(cache.at(p)==field_terrain::at(x,y));
         assert(playerCanMove(p)==field_terrain::walkable(x,y));
-        assert((mapTileAt(p)==3)==!field_terrain::walkable(x,y));
+        const int tile=mapTileAt(p);
+        assert((tile==3)==!field_terrain::walkable(x,y));
+        if(tile>=4 && tile<=6) {
+            ++pickupCounts[tile];
+            firstPickup[tile]=p;
+            assert(field_terrain::at(x,y)==Tile::Grass);
+            assert(field_landmarks::detail(x,y)!=1 && field_landmarks::detail(x,y)!=3);
+            ++sectorsWithPickups[(y/64)*4+x/64];
+        }
         assert(cache.stats().resident<=3 && mapCacheStats().resident<=16);
     }
+    assert(pickupCounts[4]>1400 && pickupCounts[4]<2300);
+    assert(pickupCounts[5]>90 && pickupCounts[5]<300);
+    assert(pickupCounts[6]>350 && pickupCounts[6]<800);
+    for(auto count:sectorsWithPickups) assert(count>100 && count<180);
+    for(int kind=4;kind<=6;++kind) {
+        const auto p=firstPickup[kind];
+        assert(static_cast<int>(collectFieldPickup(p,10))==kind);
+        assert(mapTileAt(p)==0 && collectFieldPickup(p,11)==field_pickups::Kind::None);
+    }
+    assert(restorePickups(20009).empty() && restorePickups(20010).size()==3);
+    for(int kind=4;kind<=6;++kind) assert(mapTileAt(firstPickup[kind])==kind);
+    std::printf("Pickup layout: %d seeds, %d droppings, %d potions\n",pickupCounts[4],pickupCounts[5],pickupCounts[6]);
     assert(cache.stats().evictions>0 && mapCacheStats().evictions>0);
     assert(field_terrain::at(81,32)==Tile::Bridge && field_terrain::at(81,30)==Tile::Water);
     assert(field_terrain::at(32,129)==Tile::Trail && field_terrain::at(40,129)==Tile::Cliff);
@@ -44,8 +67,8 @@ int main() {
     assert(collectSeed(seed,1000));
     for(int y=0;y<256;y+=16) for(int x=0;x<256;x+=16) mapTileAt(Position{Id::SunnyPeak,x,y});
     assert(mapTileAt(seed)==0 && !collectSeed(seed,1001));
-    assert(restoreSeeds(1000+respawn_policy::seedDelay-1).empty());
-    assert(restoreSeeds(1000+respawn_policy::seedDelay).size()==1 && mapTileAt(seed)==4);
+    assert(restorePickups(1000+respawn_policy::seedDelay-1).empty());
+    assert(restorePickups(1000+respawn_policy::seedDelay).size()==1 && mapTileAt(seed)==4);
     assert(!playerCanMove({Id::SunnyPeak,256,255}) && mapTileAt(Position{})==8);
     const auto before=cache.stats().resident;
     assert(cache.at({Id::SunnyPeak,INT_MIN,INT_MAX})==Tile::Cliff && cache.stats().resident==before);

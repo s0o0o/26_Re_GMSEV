@@ -148,6 +148,25 @@ std::unordered_set<int> GAMESESSION::getNearBySessions() {
 
 // NPC + lua =============================================================
 
+void addPickupViewers(world_regions::Position pickup,std::unordered_set<int>& viewers,int skip=-1) {
+    // Near-monster visibility is smaller than the actual map packet rectangle.
+    for(int id : worldSectors.nearby(pickup,SCREEN_WIDTH-1)) {
+        if(id==skip || !isPlayer(id)) continue;
+        const auto viewer=clients.get(id);
+        if(!viewer || viewer->_state!=ST_INGAME || viewer->disconnectStarted || viewer->transportFailed) continue;
+        const auto position=viewer->object.location();
+        const int left=world_layout::cameraX(position),top=world_layout::cameraY(position);
+        if(field_chunks::onScreen(pickup,position.region,left,top,SCREEN_WIDTH,SCREEN_HEIGHT)) viewers.insert(id);
+    }
+}
+
+void sendPickupViews(const std::unordered_set<int>& viewers) {
+    for(int id : viewers) {
+        const auto viewer=clients.get(id);
+        if(viewer) viewer->sendMapInfo(id,viewer->object.location());
+    }
+}
+
 int API_get_x(lua_State* L) {
     const lua_Integer raw=luaL_checkinteger(L,1);
     luaL_argcheck(L,raw >= 0 && raw <= INT_MAX,1,"id out of range");
@@ -589,13 +608,20 @@ void processPacket(const std::shared_ptr<GAMESESSION>& session, char* packetFrom
         case 3: ++next.x; break;
         }
         if(playerCanMove(next)) {
-            if(collectSeed(next)) {
-                ++session->object._seedNum; session->sendStatChange(4);
-                for(int observerId : session->getNearBySessions()) {
-                    if(!isPlayer(observerId)) continue;
-                    auto observer=clients.get(observerId);
-                    if(observer && observer->_state==ST_INGAME) observer->sendMapInfo(observerId,observer->object.location());
+            using field_pickups::Kind;
+            const auto pickup=collectFieldPickup(next);
+            if(pickup!=Kind::None) {
+                auto& object=session->object;
+                switch(pickup) {
+                case Kind::Seed: ++object._seedNum; break;
+                case Kind::Droppings: if(object._hp>0) --object._hp; break;
+                case Kind::Potion: if(object._hp<object._maxHp) ++object._hp; break;
+                default: break;
                 }
+                session->sendStatChange(static_cast<int>(pickup));
+                std::unordered_set<int> viewers;
+                addPickupViewers(next,viewers,sessionId);
+                sendPickupViews(viewers);
             }
             if(world_layout::portal(next)) {
                 transitionRegion(*session,next,p->move_time);
@@ -845,16 +871,9 @@ void serviceRespawns() {
     std::lock_guard<std::mutex> serviceGuard(serviceMutex);
     const auto now=respawn_policy::now();
     serviceTownResidents(now);
-    for(auto seed : restoreSeeds(now)) {
-        GAMESESSION anchor;
-        anchor.object.position=field_content::position(seed);
-        for(int viewerId : anchor.getNearBySessions()) {
-            if(!isPlayer(viewerId)) continue;
-            auto viewer=clients.get(viewerId);
-            if(viewer && viewer->_state == ST_INGAME)
-                viewer->sendMapInfo(viewerId,viewer->object.location());
-        }
-    }
+    std::unordered_set<int> pickupViewers;
+    for(auto position : restorePickups(now)) addPickupViewers(position,pickupViewers);
+    sendPickupViews(pickupViewers);
     for(std::size_t i=0;i<field_content::monsters.size();++i) {
         auto it=clients.get(MAX_USER+static_cast<int>(i));
         if(!it) continue;

@@ -686,9 +686,13 @@ void runChunks(const sockaddr_in& address,std::vector<std::thread>& workers,std:
       target->object.position={Id::SunnyPeak,31,9}; target->updateSector(0,0);
       assert(!target->monster._isActive); }
     std::uint32_t token=0;
-    auto step=[&](int direction,Position expected) {
+    auto step=[&](int direction,Position expected,int pickup=0,int expectedHp=0,int expectedSeeds=0) {
         cs_packet_move packet{sizeof(packet),C2S_P_MOVE,static_cast<std::uint8_t>(direction),++token};
         sendBytes(peer,reinterpret_cast<char*>(&packet),sizeof(packet));
+        if(pickup) {
+            const auto stat=decode<sc_packet_stat_change>(expect(peer,S2C_P_STAT_CHANGE));
+            assert(stat.mapType==pickup && stat.hp==expectedHp && stat.seedNum==expectedSeeds);
+        }
         sc_packet_move own{};
         for(int n=0;n<128;++n) {
             const auto bytes=expect(peer,S2C_P_MOVE); std::memcpy(&own,bytes.data(),sizeof(own));
@@ -717,6 +721,26 @@ void runChunks(const sockaddr_in& address,std::vector<std::thread>& workers,std:
     step(3,{Id::SunnyPeak,79,30}); // Water blocks actual movement.
     { WorldStateLock lock; subject->object.position={Id::SunnyPeak,254,254}; subject->updateSector(0,0); }
     step(3,{Id::SunnyPeak,254,254}); // Boundary cliff; camera/map must remain clamped.
+    for(int kind : {4,5,6}) {
+        Position pickup{};
+        for(int y=42;y<72 && !world_regions::valid(pickup);++y) for(int x=104;x<145;++x) {
+            if(mapTileAt(Position{Id::SunnyPeak,x,y})==kind && playerCanMove(Position{Id::SunnyPeak,x-1,y})) {
+                pickup={Id::SunnyPeak,x,y};
+                break;
+            }
+        }
+        assert(world_regions::valid(pickup));
+        {
+            WorldStateLock lock;
+            subject->object.position={pickup.region,pickup.x-1,pickup.y};
+            subject->object._hp=5;
+            subject->object._maxHp=10;
+            subject->object._seedNum=10;
+            subject->updateSector(0,0);
+        }
+        step(3,pickup,kind,kind==5?4:kind==6?6:5,kind==4?11:10);
+        assert(mapTileAt(pickup)==0);
+    }
     cs_packet_teleport request{sizeof(request),C2S_P_TELEPORT,world_travel::Action::ReturnHome,1};
     sendBytes(peer,reinterpret_cast<char*>(&request),sizeof(request));
     const auto result=decode<sc_packet_travel_result>(expect(peer,S2C_P_TRAVEL_RESULT));

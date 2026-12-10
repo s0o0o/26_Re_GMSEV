@@ -3,6 +3,7 @@
 #include <filesystem>
 #include <array>
 #include "../../shared/world_layout.hpp"
+#include "../../shared/field_pickups.hpp"
 #include "ui_alignment.hpp"
 #include "field_renderer.hpp"
 #include "field_lighting.hpp"
@@ -135,11 +136,33 @@ public:
             t.loadFromFile(std::filesystem::exists("seed.png")?"seed.png":"TP_2023192003_CLIENT/client_sample/seed.png");
             t.setSmooth(false);return t;
         }();
-        if(!seed.getSize().x)return;
-        sf::Sprite sprite(seed);
+        static const sf::Texture other=[]{
+            sf::Texture t;
+            constexpr auto file="assets/maps/field-pickups.png";
+            t.loadFromFile(std::filesystem::exists(file)?file:"TP_2023192003_CLIENT/client_sample/assets/maps/field-pickups.png");
+            t.setSmooth(false);
+            return t;
+        }();
+        using field_pickups::Kind;
+        sf::Sprite sprite;
+        sprite.setScale(.60f,.60f);
         for(int y=0;y<rows;++y) for(int x=0;x<columns;++x) {
-            if (tiles[y*columns+x] != 4) continue;
-            sprite.setPosition(x*50.f,y*50.f);target.draw(sprite);
+            switch(static_cast<Kind>(tiles[y*columns+x])) {
+            case Kind::Seed:
+                if(!seed.getSize().x) continue;
+                sprite.setTexture(seed);
+                sprite.setTextureRect({0,0,50,50});
+                break;
+            case Kind::Droppings:
+            case Kind::Potion:
+                if(!other.getSize().x) continue;
+                sprite.setTexture(other);
+                sprite.setTextureRect({tiles[y*columns+x]==static_cast<int>(Kind::Potion)?50:0,0,50,50});
+                break;
+            default: continue;
+            }
+            sprite.setPosition(x*50.f+10.f,y*50.f+13.f);
+            target.draw(sprite);
         }
     }
 };

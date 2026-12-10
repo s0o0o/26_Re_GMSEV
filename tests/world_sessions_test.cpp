@@ -55,7 +55,7 @@ int main() {
     }
     initializeFieldMap(); const auto seed=field_content::seeds[0];
     assert(collectSeed(seed.x,seed.y,1000));
-    assert(restoreSeeds(21000).size() == 1);
+    assert(restorePickups(21000).size() == 1);
     forWorldPlayers(audience,[&](GAMESESSION& viewer) { viewer.sendMapInfo(viewer.object._id,seed.x,seed.y); });
     // Both observers get the exact same four restored map chunks.
     for(std::size_t i=3;i<7;++i) {
