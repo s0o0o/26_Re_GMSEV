@@ -35,6 +35,13 @@ public:
                     * (1.0 - smoothstep(width - softness, width + softness, across));
             }
 
+            float smallPropShade(vec2 p, vec2 foot, vec2 size) {
+                vec2 point = p - foot;
+                // Align each footprint with the main tree's down-right light direction.
+                point.x -= point.y * 1.18;
+                return 1.0 - smoothstep(0.48, 1.0, length(point / size));
+            }
+
             float sunlight(vec2 p) {
                 float broad = 0.5 + 0.5 * cos(dot(p, vec2(0.104, 0.134)) - 2.05);
                 float across = p.x - p.y * 1.18;
@@ -59,6 +66,10 @@ public:
                 vec4 texel = texture2D(terrain, gl_TexCoord[0].xy) * gl_Color;
                 vec2 pixel = floor(world * 16.0) / 16.0;
                 float shade = trunkShadow(pixel);
+                // The smaller trunk is behind the hedge; the low stones cast a short shade.
+                shade = max(shade, 0.54 * smallPropShade(pixel, vec2(8.65, 3.0), vec2(0.87, 1.08)));
+                float stones = 0.61 * smallPropShade(pixel, vec2(12.85, 6.66), vec2(1.12, 0.47));
+                shade += stones * (1.0 - shade);
                 float sun = sunlight(pixel) * (1.0 - shade * 0.85);
                 float value = dot(texel.rgb, vec3(0.299, 0.587, 0.114));
                 vec3 base = mix(texel.rgb, vec3(value), 0.24);
@@ -82,13 +93,18 @@ public:
     }
 };
 
-inline void drawActorShadow(sf::RenderTarget& target, sf::Sprite sprite) {
+inline void drawProjectedShadow(sf::RenderTarget& target,sf::Sprite sprite,float depth,sf::Uint8 opacity) {
     const auto foot = sprite.getPosition();
-    sf::Transform projection(1.f, -.60f, .60f * foot.y,
-                             0.f, -.50f, 1.50f * foot.y,
+    sf::Transform projection(1.f, -1.2f*depth, 1.2f*depth*foot.y,
+                             0.f, -depth, (1.f+depth)*foot.y,
                              0.f, 0.f, 1.f);
-    sprite.setColor({54, 36, 41, 83});
+    sprite.setColor({54, 36, 41, opacity});
     target.draw(sprite, projection);
+}
+
+inline void drawActorShadow(sf::RenderTarget& target, const sf::Sprite& sprite) {
+    const auto foot=sprite.getPosition();
+    drawProjectedShadow(target,sprite,.50f,83);
 
     // Feather the contact shadow independently of the stretched silhouette.
     constexpr int segments = 12;

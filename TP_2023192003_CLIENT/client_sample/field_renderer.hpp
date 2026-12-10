@@ -1,6 +1,7 @@
 #pragma once
 #include <SFML/Graphics.hpp>
 #include "field_water.hpp"
+#include "field_lighting.hpp"
 #include "../../shared/field_chunks.hpp"
 #include "../../shared/field_landmarks.hpp"
 
@@ -8,6 +9,7 @@
 class FieldRenderer {
     sf::Texture atlas_;
     sf::Texture stump_;
+    sf::Texture petals_;
     mutable field_chunks::Cache cache_{12};
 public:
     struct DrawStats { int chunks=0,tiles=0,details=0,landmarks=0; };
@@ -19,7 +21,7 @@ private:
         case Tile::Trail: return {1680,185};
         case Tile::Water: return {280,150};
         case Tile::Cliff:
-            return {950+(x%4)*16,y>=128 && y<=130 ? 220+(y-128)*16 : 236};
+            return {665+(x%4)*16,y>=128 && y<=130 ? 12+(y-128)*16 : 28};
         case Tile::Bridge: return {1040,708};
         default: return {1050,145};
         }
@@ -38,10 +40,27 @@ private:
 public:
     bool load(const sf::Image& sourceImage) {
         if(sourceImage.getSize().x<1696 || sourceImage.getSize().y<724 || !atlas_.loadFromImage(sourceImage)) return false;
-        sf::Image stump;stump.create(88,47,sf::Color::Transparent);stump.copy(sourceImage,0,0,{362,423,88,47});
-        stump.createMaskFromColor(sourceImage.getPixel(340,430));
-        if(!stump_.loadFromImage(stump)) return false;
-        stump_.setSmooth(false);atlas_.setSmooth(false); cache_.clear(); return true;
+        // Baked grass surrounds both crops. Keep the warm wood and petal pixels only.
+        sf::Image stump;
+        stump.create(92,51,sf::Color::Transparent);
+        for(unsigned y=0;y<51;++y) for(unsigned x=0;x<92;++x) {
+            const auto color=sourceImage.getPixel(360+x,421+y);
+            if(color.r>color.g+8) stump.setPixel(x,y,color);
+        }
+        sf::Image petals;
+        petals.create(32,16,sf::Color::Transparent);
+        for(unsigned y=0;y<16;++y) for(unsigned x=0;x<16;++x) {
+            const auto gold=sourceImage.getPixel(363+x,7+y);
+            const auto pink=sourceImage.getPixel(277+x,63+y);
+            if(gold.r>gold.g+14) petals.setPixel(x,y,gold);
+            if(pink.r>pink.g+20) petals.setPixel(x+16,y,pink);
+        }
+        if(!stump_.loadFromImage(stump) || !petals_.loadFromImage(petals)) return false;
+        stump_.setSmooth(false);
+        petals_.setSmooth(false);
+        atlas_.setSmooth(false);
+        cache_.clear();
+        return true;
     }
     DrawStats lastDraw() const { return last_; }
     field_chunks::Stats cacheStats() const { return cache_.stats(); }
@@ -78,11 +97,12 @@ public:
         sf::VertexArray flowers(sf::Quads);
         for(int y=top;y<top+16;++y) for(int x=left;x<left+18;++x) {
             const auto detail=field_landmarks::detail(x,y);
-            if(!detail) continue;
-            quad(flowers,x,y,left,top,detail==1 ? sf::Vector2i{357,8} :
-                (detail==2 ? sf::Vector2i{1068,144} : sf::Vector2i{275,60}));++last_.details;
+            if(detail!=1 && detail!=3) continue;
+            quad(flowers,x,y,left,top,detail==1 ? sf::Vector2i{0,0} : sf::Vector2i{16,0});
+            ++last_.details;
         }
-        if(flowers.getVertexCount()) target.draw(flowers,terrain);
+        if(flowers.getVertexCount())
+            target.draw(flowers,sf::RenderStates(sf::BlendAlpha,sf::Transform::Identity,&petals_,light));
         for(const auto& landmark:field_landmarks::all) {
             if(!field_landmarks::nearby(landmark,left,top)) continue;
             ++last_.landmarks;
@@ -96,7 +116,12 @@ public:
             }
             // Surround the marker with a different piece of the original ground art.
             if(landmark.id==4) {
-                sf::Sprite patch(stump_);patch.setScale(2,2);patch.setPosition(x+48,y+12);target.draw(patch);
+                sf::Sprite patch(stump_);
+                patch.setScale(2,2);
+                patch.setOrigin(46.f,45.f);
+                patch.setPosition(x+136,y+98);
+                if(light) field_lighting::drawProjectedShadow(target,patch,.27f,86);
+                target.draw(patch,light);
             }
         }
     }

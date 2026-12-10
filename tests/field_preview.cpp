@@ -28,7 +28,7 @@ int main() {
         const auto stats=clubhouseRenderer().fieldRenderer().lastDraw();
         assert(stats.chunks<=6 && stats.tiles<=18*16 && stats.details<=288 && stats.landmarks<=5);
         assert(clubhouseRenderer().fieldRenderer().cacheStats().resident<=12);
-        if(!field_terrain::starter(p.x,p.y)) assert(stats.tiles==18*16);
+        if(!field_terrain::starter(left,top)) assert(stats.tiles==18*16);
         if(collision) for(int y=0;y<16;++y) for(int x=0;x<18;++x) {
             if(!world_layout::walkable({p.region,left+x,top+y})) {
                 sf::RectangleShape tile({50,50}); tile.setPosition(x*50.f,y*50.f); tile.setFillColor({190,24,24,105}); scene.draw(tile);
@@ -139,13 +139,22 @@ int main() {
         output.setView(view); output.clear({32,24,24}); output.draw(sf::Sprite(scene.getTexture())); output.display();
         assert(output.getTexture().copyToImage().saveToFile((root/("build/tests/field-"+std::to_string(size.x)+"x"+std::to_string(size.y)+".png")).string()));
     }
-    // Entire-map sweep proves render work is bounded by the view, not world area.
+    // Assemble one map from all 256 exact chunk views, including the last row and column.
+    sf::RenderTexture overview;
+    assert(overview.create(1024,1024));
+    overview.clear();
+    sf::View chunkView(sf::FloatRect(0,0,800,800));
     for(int y=0;y<256;y+=16) for(int x=0;x<256;x+=16) {
-        const auto p=world_regions::Position{world_regions::Id::SunnyPeak,x,y};
-        clubhouseRenderer().draw(scene,p.region,world_layout::cameraX(p),world_layout::cameraY(p));
+        chunkView.setViewport({x/256.f,y/256.f,1.f/16.f,1.f/16.f});
+        overview.setView(chunkView);
+        clubhouseRenderer().draw(overview,world_regions::Id::SunnyPeak,x,y);
         const auto stats=clubhouseRenderer().fieldRenderer().lastDraw();
         assert(stats.chunks<=6 && stats.tiles<=288 && clubhouseRenderer().fieldRenderer().cacheStats().resident<=12);
     }
+    overview.display();
+    assert(overview.getTexture().copyToImage().saveToFile((root/"build/tests/field-overview.png").string()));
+    render({world_regions::Id::SunnyPeak,16,18},false);
+    assert(scene.getTexture().copyToImage().saveToFile((root/"build/tests/field-starter-south.png").string()));
     assert(!field_chunks::onScreen({world_regions::Id::SunnyPeak,200,200},world_regions::Id::SunnyPeak,0,0,18,16,1));
     assert(field_chunks::onScreen({world_regions::Id::SunnyPeak,19,15},world_regions::Id::SunnyPeak,1,1,18,16,1));
     assert(!field_chunks::onScreen({world_regions::Id::SunnyPeak,20,15},world_regions::Id::SunnyPeak,1,1,18,16,1));

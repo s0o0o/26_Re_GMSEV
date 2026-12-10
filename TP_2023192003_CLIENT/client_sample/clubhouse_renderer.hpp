@@ -11,8 +11,9 @@ class ClubhouseRenderer {
     sf::Texture texture_;
     sf::Texture outdoor_;
     sf::Texture outdoorEastEdge_;
+    sf::Texture outdoorSouthEdge_;
 
-    bool loadOutdoorEastEdge(const sf::Image& field) {
+    bool loadOutdoorEdges(const sf::Image& field) {
         // Continue the baked canopy and cliff on either side of the three-tile exit.
         // Silhouette widths are in source pixels, one control point per tile row.
         constexpr std::array<int,19> widths{{29,26,32,26,19,10,4,0,0,0,0,7,18,30,31,24,28,23,15}};
@@ -33,6 +34,24 @@ class ClubhouseRenderer {
         }
         if(!outdoorEastEdge_.loadFromImage(edge)) return false;
         outdoorEastEdge_.setSmooth(false);
+        sf::Image south;
+        constexpr unsigned length=24;
+        south.create(field.getSize().x+width,length,sf::Color::Transparent);
+        for(unsigned x=0;x<south.getSize().x;++x) {
+            // Extend the cliff foot unevenly and taper it around the southeast corner.
+            const int reach=x<field.getSize().x
+                ? 12+static_cast<int>((x/5+x/17)%9)
+                : (static_cast<int>(south.getSize().x-x)-10)*2/3;
+            for(unsigned y=0;y<length;++y) {
+                const int taper=reach-static_cast<int>(y);
+                if(taper<=0 || (taper<6 && (x*7+y*11+x/3)%6>=static_cast<unsigned>(taper))) continue;
+                const unsigned sourceY=field.getSize().y-1-y;
+                const auto color=x<field.getSize().x ? field.getPixel(x,sourceY) : edge.getPixel(x-field.getSize().x,sourceY);
+                south.setPixel(x,y,color);
+            }
+        }
+        if(!outdoorSouthEdge_.loadFromImage(south)) return false;
+        outdoorSouthEdge_.setSmooth(false);
         return true;
     }
     sf::Texture regionNames_;
@@ -61,7 +80,7 @@ public:
         if (!source.loadFromFile(path) || source.getSize().x < 1241 || source.getSize().y < 289) return false;
         field.create(320,288);
         field.copy(source,0,0,{921,1,320,288});
-        if (!outdoor_.loadFromImage(field) || !loadOutdoorEastEdge(field)) return false;
+        if (!outdoor_.loadFromImage(field) || !loadOutdoorEdges(field)) return false;
         outdoor_.setSmooth(false);
         light_.load();
         return field_.load(source);
@@ -82,6 +101,12 @@ public:
                 eastEdge.setScale(room.getScale());
                 eastEdge.setPosition((20-left)*50.f,-top*50.f);
                 target.draw(eastEdge,shader);
+            }
+            if(left<22 && top<20 && top+16>18) {
+                sf::Sprite southEdge(outdoorSouthEdge_);
+                southEdge.setScale(room.getScale());
+                southEdge.setPosition(-left*50.f,(18-top)*50.f);
+                target.draw(southEdge,shader);
             }
         }
         sf::RectangleShape portal({42,12});
