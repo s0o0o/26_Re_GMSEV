@@ -1,5 +1,6 @@
 #pragma once
 #include <SFML/Graphics.hpp>
+#include <cmath>
 
 namespace field_lighting {
 
@@ -21,23 +22,41 @@ public:
             uniform sampler2D terrain;
             varying vec2 world;
 
-            // Ground footprint authored against the trunk in the original map crop.
+            // Write the shade in map coordinates so it stays attached to the roots.
             float trunkShadow(vec2 p) {
                 float along = p.y - 4.65;
+                float distance = clamp(along / 4.8, 0.0, 1.0);
                 float across = abs(p.x - 12.65 - along * 1.18);
-                float width = mix(1.85, 1.15, clamp(along / 4.5, 0.0, 1.0));
-                return smoothstep(-0.15, 0.24, along)
-                    * (1.0 - smoothstep(3.2, 4.6, along))
-                    * (1.0 - smoothstep(width - 0.24, width + 0.34, across));
+                float width = mix(1.77, 1.24, distance);
+                float softness = mix(0.16, 0.92, distance);
+                return smoothstep(-0.14, 0.18, along)
+                    * (1.0 - smoothstep(2.0, 4.8, along))
+                    * (1.0 - smoothstep(width - softness, width + softness, across));
+            }
+
+            float sunlight(vec2 p) {
+                float broad = 0.5 + 0.5 * cos(dot(p, vec2(0.104, 0.134)) - 2.05);
+                float across = p.x - p.y * 1.18;
+                float reach = smoothstep(1.0, 5.0, p.y) * (1.0 - smoothstep(10.0, 17.0, p.y));
+                // Light through two openings in the canopy above the starter clearing.
+                float leftRay = 1.0 - smoothstep(0.35, 2.55, abs(across - 0.5));
+                float rightRay = 1.0 - smoothstep(0.22, 2.1, abs(across - 4.65));
+                float breaks = 0.78 + 0.22 * sin(p.x * 1.36 + sin(p.y * 1.3));
+                return 0.37 * broad + reach * breaks * (0.69 * leftRay + 0.55 * rightRay);
             }
 
             void main() {
                 vec4 texel = texture2D(terrain, gl_TexCoord[0].xy) * gl_Color;
                 vec2 pixel = floor(world * 16.0) / 16.0;
-                float sun = 0.5 + 0.5 * cos(dot(pixel, vec2(0.13, 0.17)) - 0.85);
-                vec3 light = mix(vec3(0.83, 0.89, 0.87), vec3(1.10, 1.03, 0.91), sun);
-                light *= mix(vec3(1.0), vec3(0.53, 0.65, 0.70), trunkShadow(pixel));
-                gl_FragColor = vec4(texel.rgb * light, texel.a);
+                float shade = trunkShadow(pixel);
+                float sun = sunlight(pixel) * (1.0 - shade * 0.85);
+                float value = dot(texel.rgb, vec3(0.299, 0.587, 0.114));
+                vec3 base = mix(texel.rgb, vec3(value), 0.24);
+                vec3 ambient = base * mix(vec3(0.96, 0.88, 0.77),
+                                          vec3(1.02, 0.99, 0.92), sun);
+                vec3 warm = mix(ambient, vec3(1.0, 0.83, 0.51), sun * (0.16 + 0.32 * value));
+                vec3 shaded = warm * mix(vec3(1.0), vec3(0.62, 0.68, 0.72), shade);
+                gl_FragColor = vec4(shaded, texel.a);
             }
         )");
         if (ready_) shader_.setUniform("terrain", sf::Shader::CurrentTexture);
@@ -55,8 +74,21 @@ inline void drawActorShadow(sf::RenderTarget& target, sf::Sprite sprite) {
     sf::Transform projection(1.f, -.60f, .60f * foot.y,
                              0.f, -.50f, 1.50f * foot.y,
                              0.f, 0.f, 1.f);
-    sprite.setColor({34, 34, 42, 106});
+    sprite.setColor({54, 36, 41, 83});
     target.draw(sprite, projection);
+
+    // Feather the contact shadow independently of the stretched silhouette.
+    constexpr int segments = 12;
+    constexpr float radiusX = 18.f, radiusY = 6.f;
+    sf::Vertex contact[segments + 2];
+    contact[0] = {foot, {46, 30, 35, 98}};
+    for (int i = 0; i < segments; ++i) {
+        const float angle = i * 6.2831853f / segments;
+        contact[i + 1] = {{foot.x + radiusX * std::cos(angle), foot.y + radiusY * std::sin(angle)},
+                          {46, 30, 35, 0}};
+    }
+    contact[segments + 1] = contact[1];
+    target.draw(contact, segments + 2, sf::TriangleFan);
 }
 
 }

@@ -45,10 +45,14 @@ int main() {
     render(positions[0],false);
     const auto after=scene.getTexture().copyToImage();
     assert(before.getPixel(390,310)!=after.getPixel(390,310)); // Shaded ground.
+    const auto grass=before.getPixel(325,500);
+    const auto sunlitGrass=after.getPixel(325,500);
+    assert(int(sunlitGrass.g)-sunlitGrass.r < int(grass.g)-grass.r); // A warmer tint on grass.
     assert(before.getPixel(475,415)==after.getPixel(475,415)); // Opaque avatar body.
     assert(before.getPixel(450,35)==after.getPixel(450,35)); // Region HUD.
     render(positions[0],false,true,false);
     const auto terrainOnly=scene.getTexture().copyToImage();
+    assert(after.getPixel(465,448).g<terrainOnly.getPixel(465,448).g); // Contact left of the cast silhouette.
     unsigned shadowPixels=0;
     for(unsigned y=446;y<480;++y) for(unsigned x=476;x<550;++x)
         shadowPixels += terrainOnly.getPixel(x,y)!=after.getPixel(x,y);
@@ -65,6 +69,7 @@ int main() {
     const auto starter=mapImage(world_regions::Id::SunnyPeak,0,true);
     const auto shifted=mapImage(world_regions::Id::SunnyPeak,2,true);
     assert(starter.getPixel(690,330)==shifted.getPixel(590,330));
+    assert(starter.getPixel(625,500)==shifted.getPixel(525,500)); // Canopy light stays in world space.
     sf::Image comparison;
     comparison.create(1800,800);
     comparison.copy(before,0,0);
