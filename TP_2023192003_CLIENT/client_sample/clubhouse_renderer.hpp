@@ -145,8 +145,9 @@ public:
         }();
         using field_pickups::Kind;
         sf::Sprite sprite;
-        sprite.setScale(.60f,.60f);
         for(int y=0;y<rows;++y) for(int x=0;x<columns;++x) {
+            sprite.setScale(.60f,.60f);
+            sprite.setPosition(x*50.f+10.f,y*50.f+13.f);
             switch(static_cast<Kind>(tiles[y*columns+x])) {
             case Kind::Seed:
                 if(!seed.getSize().x) continue;
@@ -154,14 +155,19 @@ public:
                 sprite.setTextureRect({0,0,50,50});
                 break;
             case Kind::Droppings:
+                if(!other.getSize().x) continue;
+                sprite.setTexture(other);
+                sprite.setTextureRect({0,0,50,50});
+                break;
             case Kind::Potion:
                 if(!other.getSize().x) continue;
                 sprite.setTexture(other);
-                sprite.setTextureRect({tiles[y*columns+x]==static_cast<int>(Kind::Potion)?50:0,0,50,50});
+                sprite.setTextureRect({50,0,11,13});
+                sprite.setScale(2.f,2.f);
+                sprite.setPosition(x*50.f+14.f,y*50.f+15.f);
                 break;
             default: continue;
             }
-            sprite.setPosition(x*50.f+10.f,y*50.f+13.f);
             target.draw(sprite);
         }
     }
