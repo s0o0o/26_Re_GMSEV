@@ -40,7 +40,7 @@ public:
         light_.load();
         return field_.load(source);
     }
-    void draw(sf::RenderTarget& target,world_regions::Id region,int left,int top,bool lighting=true) const {
+    void draw(sf::RenderTarget& target,world_regions::Id region,int left,int top,bool lighting=true,float sceneSeconds=0.f) const {
         const bool field = region==world_regions::Id::SunnyPeak;
         sf::RectangleShape backdrop(target.getView().getSize());
         backdrop.setFillColor({48,32,37}); target.draw(backdrop);
@@ -49,7 +49,7 @@ public:
         room.setPosition(-left*50.f,-top*50.f);
         const auto* shader=field && lighting ? light_.prepare(left,top) : nullptr;
         target.draw(room,shader);
-        if(field) field_.draw(target,left,top,shader);
+        if(field) field_.draw(target,left,top,shader,sceneSeconds);
         sf::RectangleShape portal({42,12});
         portal.setFillColor({242,212,155}); portal.setOutlineColor({130,86,54}); portal.setOutlineThickness(2);
         portal.setPosition((10-left)*50.f+4,(field ? 12-top : 14-top)*50.f+28);

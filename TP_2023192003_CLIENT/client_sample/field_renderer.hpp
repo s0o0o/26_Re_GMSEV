@@ -1,5 +1,6 @@
 #pragma once
 #include <SFML/Graphics.hpp>
+#include "field_water.hpp"
 #include "../../shared/field_chunks.hpp"
 #include "../../shared/field_landmarks.hpp"
 
@@ -44,8 +45,9 @@ public:
     }
     DrawStats lastDraw() const { return last_; }
     field_chunks::Stats cacheStats() const { return cache_.stats(); }
-    void draw(sf::RenderTarget& target,int left,int top,const sf::Shader* light=nullptr) const {
+    void draw(sf::RenderTarget& target,int left,int top,const sf::Shader* light=nullptr,float seconds=0.f) const {
         last_={};
+        sf::VertexArray water(sf::Quads);
         const sf::RenderStates terrain(sf::BlendAlpha,sf::Transform::Identity,&atlas_,light);
         const auto bounds=field_chunks::visible(left,top);
         for(int cy=bounds.top;cy<=bounds.bottom;++cy) for(int cx=bounds.left;cx<=bounds.right;++cx) {
@@ -58,6 +60,7 @@ public:
                 if(field_terrain::starter(x,y) && !(x>=17 && y>=8 && y<=10)) continue;
                 const auto tile=cache_.at({world_regions::Id::SunnyPeak,x,y});
                 quad(mesh,x,y,left,top,source(tile,x,y)); ++last_.tiles;
+                if(tile==field_terrain::Tile::Water) field_water::surface(water,x,y,left,top,seconds);
                 if(tile==field_terrain::Tile::Grass && !field_terrain::starter(x,y)) {
                     const sf::Color tones[]={{255,255,255},{247,255,238},{239,250,240},{255,250,226}};
                     for(unsigned i=0;i<4;++i) mesh[mesh.getVertexCount()-1-i].color=tones[field_landmarks::zone(x,y)];
@@ -70,6 +73,7 @@ public:
             if(mesh.getVertexCount()) target.draw(mesh,terrain);
             if(edges.getVertexCount()) target.draw(edges);
         }
+        if(water.getVertexCount()) target.draw(water);
         // Small authored patches are ground decoration, never collision objects.
         sf::VertexArray flowers(sf::Quads);
         for(int y=top;y<top+16;++y) for(int x=left;x<left+18;++x) {

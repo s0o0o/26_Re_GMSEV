@@ -75,6 +75,37 @@ int main() {
     comparison.copy(before,0,0);
     comparison.copy(after,900,0);
     assert(comparison.saveToFile((root/"build/tests/field-lighting-comparison.png").string()));
+    // Bridge lip: only water pixels may change when the reflected sprite is composited.
+    const world_regions::Position river{world_regions::Id::SunnyPeak,81,33};
+    avatar.move(river);
+    g_left_x=world_layout::cameraX(river);
+    g_top_y=world_layout::cameraY(river);
+    const int riverLeft=g_left_x, riverTop=g_top_y;
+    auto waterFrame=[&](int left,float time,bool reflect) {
+        scene.clear();
+        clubhouseRenderer().draw(scene,river.region,left,riverTop,true,time);
+        if(reflect) avatar.drawWaterReflection(scene,time);
+        scene.display();
+        return scene.getTexture().copyToImage();
+    };
+    const auto stillWater=waterFrame(riverLeft,0.f,false);
+    const auto animatedWater=waterFrame(riverLeft,1.3f,false);
+    const auto reflected=waterFrame(riverLeft,0.f,true);
+    const auto movedCamera=waterFrame(riverLeft+1,0.f,false);
+    unsigned changedSurface=0,changedReflection=0;
+    for(unsigned y=0;y<800;++y) for(unsigned x=0;x<900;++x) {
+        const auto oldPixel=stillWater.getPixel(x,y);
+        const bool surfaceChange=oldPixel!=animatedWater.getPixel(x,y);
+        const bool reflectionChange=oldPixel!=reflected.getPixel(x,y);
+        const bool water=field_terrain::at(riverLeft+x/50,riverTop+y/50)==field_terrain::Tile::Water;
+        assert(water || (!surfaceChange && !reflectionChange));
+        if(water && x>=50) assert(oldPixel==movedCamera.getPixel(x-50,y));
+        changedSurface+=surfaceChange;
+        changedReflection+=reflectionChange;
+    }
+    assert(changedSurface>100 && changedReflection>100);
+    render(river,false);
+    assert(scene.getTexture().copyToImage().saveToFile((root/"build/tests/field-water-preview.png").string()));
     for(int i=0;i<4;++i) {
         render(positions[i],false);
         const auto path=root/("build/tests/field-view-"+std::to_string(i)+".png");

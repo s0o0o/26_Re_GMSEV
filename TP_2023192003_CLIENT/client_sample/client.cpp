@@ -245,6 +245,18 @@ public:
         } else if(town_npcs::hostile(_monType))world_character::placeMonster(m_sprite,x,y);
         else m_sprite.setPosition(x+1.f,y+1.f);
     }
+    void drawWaterReflection(sf::RenderTarget& target,float sceneSeconds) {
+        if(!m_showing) return;
+        if(town_npcs::isResident(_monType)) {
+            const auto sample=townMotion.sample(sceneSeconds);
+            field_water::drawReflection(target,townNpcRenderer().worldSprite(_monType,
+                (sample.x-g_left_x)*50.f,(sample.y-g_top_y)*50.f,sceneSeconds,townMotion.facing),
+                g_left_x,g_top_y,sceneSeconds);
+        } else {
+            placeWorldSprite(sceneSeconds);
+            field_water::drawReflection(target,m_sprite,g_left_x,g_top_y,sceneSeconds);
+        }
+    }
     void drawWorldShadow(sf::RenderTarget& target,float sceneSeconds) {
         if(!m_showing) return;
         if(town_npcs::isResident(_monType)) {
@@ -965,8 +977,10 @@ void drawWorldActors(sf::RenderTarget& output,float sceneSeconds) {
     std::sort(visible.begin(),visible.end(),[](const Entry& a,const Entry& b){
         return a.feetY!=b.feetY?a.feetY<b.feetY:a.actor->id<b.actor->id;
     });
-    if(avatar.position.region==world_regions::Id::SunnyPeak)
+    if(avatar.position.region==world_regions::Id::SunnyPeak) {
         for(const auto& entry:visible)entry.actor->drawWorldShadow(output,sceneSeconds);
+        for(const auto& entry:visible)entry.actor->drawWaterReflection(output,sceneSeconds);
+    }
     for(const auto& entry:visible)entry.actor->draw(&output,sceneSeconds);
     for(const auto& entry:visible){
         const auto& actor=*entry.actor;
@@ -991,10 +1005,11 @@ void client_main()
 
 	// ¸Ê±×¸®±â 
 
-    clubhouseRenderer().draw(*g_window,avatar.position.region,g_left_x,g_top_y);
+    const float sceneSeconds=combatClock.getElapsedTime().asSeconds();
+    clubhouseRenderer().draw(*g_window,avatar.position.region,g_left_x,g_top_y,true,sceneSeconds);
     clubhouseRenderer().drawPickups(*g_window,&clientMapData[0][0],SCREEN_WIDTH,SCREEN_HEIGHT);
 	temp = false;
-    drawWorldActors(*g_window,combatClock.getElapsedTime().asSeconds());
+    drawWorldActors(*g_window,sceneSeconds);
     combatHud().drawMessage(*g_window,gameFont(),combatClock.getElapsedTime().asSeconds());
     clubhouseRenderer().drawLabel(*g_window,gameFont(),avatar.position.region);
     travelPanel.draw(*g_window,gameFont(),avatar.position.region,travelState,
