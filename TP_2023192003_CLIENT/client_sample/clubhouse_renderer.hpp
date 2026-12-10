@@ -47,7 +47,7 @@ public:
         sf::Sprite room(field ? outdoor_ : texture_);
         room.setScale(50.f/16,50.f/16);
         room.setPosition(-left*50.f,-top*50.f);
-        const auto* shader=field && lighting ? light_.prepare(left,top) : nullptr;
+        const auto* shader=field && lighting ? light_.prepare(left,top,sceneSeconds) : nullptr;
         target.draw(room,shader);
         if(field) field_.draw(target,left,top,shader,sceneSeconds);
         sf::RectangleShape portal({42,12});

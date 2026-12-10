@@ -20,6 +20,7 @@ public:
             }
         )", R"(
             uniform sampler2D terrain;
+            uniform float cloudTime;
             varying vec2 world;
 
             // Write the shade in map coordinates so it stays attached to the roots.
@@ -45,6 +46,15 @@ public:
                 return 0.37 * broad + reach * breaks * (0.69 * leftRay + 0.55 * rightRay);
             }
 
+            float cloudShadow(vec2 p) {
+                // Broad, irregular lobes drifting diagonally over several tiles.
+                vec2 wind = p - vec2(0.34, 0.16) * cloudTime;
+                float outline = sin(wind.x * 0.43 + sin(wind.y * 0.56) * 0.86)
+                              + cos(wind.y * 0.53 - wind.x * 0.17) * 0.68
+                              + sin(dot(wind, vec2(0.83, 0.66))) * 0.25;
+                return smoothstep(0.0, 0.95, outline);
+            }
+
             void main() {
                 vec4 texel = texture2D(terrain, gl_TexCoord[0].xy) * gl_Color;
                 vec2 pixel = floor(world * 16.0) / 16.0;
@@ -56,15 +66,18 @@ public:
                                           vec3(1.02, 0.99, 0.92), sun);
                 vec3 warm = mix(ambient, vec3(1.0, 0.83, 0.51), sun * (0.16 + 0.32 * value));
                 vec3 shaded = warm * mix(vec3(1.0), vec3(0.62, 0.68, 0.72), shade);
+                float cloud = cloudShadow(pixel);
+                shaded *= mix(vec3(1.0), vec3(0.79, 0.86, 0.91), cloud);
                 gl_FragColor = vec4(shaded, texel.a);
             }
         )");
         if (ready_) shader_.setUniform("terrain", sf::Shader::CurrentTexture);
     }
 
-    const sf::Shader* prepare(int left, int top) {
+    const sf::Shader* prepare(int left, int top,float seconds) {
         if (!ready_) return nullptr;
         shader_.setUniform("camera", sf::Glsl::Vec2(static_cast<float>(left), static_cast<float>(top)));
+        shader_.setUniform("cloudTime", seconds);
         return &shader_;
     }
 };

@@ -17,23 +17,31 @@ inline void strip(sf::VertexArray& mesh,float x,float y,float width,float height
 inline void surface(sf::VertexArray& mesh,int x,int y,int left,int top,float seconds) {
     const float px=(x-left)*50.f,py=(y-top)*50.f;
     const float phase=seconds*1.4f+x*0.71f+y*1.93f;
-    const sf::Color waterTint(37,114,122,137);
+    const sf::Color waterTint(81,199,186,158);
     strip(mesh,px,py,50,50,waterTint,waterTint);
+    const sf::Color shallows(178,238,202,92), clear(178,238,202,0);
+    for(int side : {-1,1}) {
+        if(field_terrain::at(x+side,y)==field_terrain::Tile::Water) continue;
+        const float bank=side<0?px:px+50.f;
+        const float deep=bank-side*20.f;
+        const float edge=bank-side*3.f;
+        mesh.append({{bank,py},shallows});
+        mesh.append({{deep,py},clear});
+        mesh.append({{deep,py+50},clear});
+        mesh.append({{bank,py+50},shallows});
+        strip(mesh,(std::min)(bank,edge),py,3,50,{238,230,171,46},{227,244,199,55});
+    }
     for(int i=0;i<3;++i) {
         const float wave=std::sin(phase+i*2.1f);
         const float width=10.f+6.f*wave;
         const float row=py+8.f+i*14.f+std::floor(4.f*std::sin(x*1.27f+y*.83f+i*4.f));
         const float offset=8.f+std::floor(11.f*(1.f+std::sin(phase*.77f+i*3.7f)));
-        const auto glow=static_cast<sf::Uint8>(24.f+47.f*std::pow((wave+1.f)*.5f,3.f));
+        const auto glow=static_cast<sf::Uint8>(27.f+76.f*std::pow((wave+1.f)*.5f,3.f));
         const sf::Color gold(249,226,163,glow);
         strip(mesh,px+offset,row,width,2.f,gold,gold);
         strip(mesh,px+offset+3.f,row+2.f,width*.5f,1.f,
               {161,219,209,36},{161,219,209,36});
     }
-    if(field_terrain::at(x-1,y)!=field_terrain::Tile::Water)
-        strip(mesh,px,py,3,50,{229,201,134,42},{229,201,134,24});
-    if(field_terrain::at(x+1,y)!=field_terrain::Tile::Water)
-        strip(mesh,px+47,py,3,50,{229,201,134,24},{229,201,134,42});
 }
 
 inline void drawReflection(sf::RenderTarget& target,const sf::Sprite& sprite,int left,int top,float seconds) {

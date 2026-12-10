@@ -81,9 +81,9 @@ int main() {
     g_left_x=world_layout::cameraX(river);
     g_top_y=world_layout::cameraY(river);
     const int riverLeft=g_left_x, riverTop=g_top_y;
-    auto waterFrame=[&](int left,float time,bool reflect) {
+    auto waterFrame=[&](int left,float time,bool reflect,bool lighting=false) {
         scene.clear();
-        clubhouseRenderer().draw(scene,river.region,left,riverTop,true,time);
+        clubhouseRenderer().draw(scene,river.region,left,riverTop,lighting,time);
         if(reflect) avatar.drawWaterReflection(scene,time);
         scene.display();
         return scene.getTexture().copyToImage();
@@ -104,6 +104,17 @@ int main() {
         changedReflection+=reflectionChange;
     }
     assert(changedSurface>100 && changedReflection>100);
+    const auto cloudStart=waterFrame(riverLeft,0.f,false,true);
+    const auto cloudLater=waterFrame(riverLeft,4.f,false,true);
+    const auto cloudPanned=waterFrame(riverLeft+1,0.f,false,true);
+    unsigned changedGrass=0;
+    for(unsigned y=0;y<800;y+=4) for(unsigned x=50;x<390;x+=4) {
+        assert(cloudStart.getPixel(x,y)==cloudPanned.getPixel(x-50,y));
+        changedGrass+=cloudStart.getPixel(x,y)!=cloudLater.getPixel(x,y);
+    }
+    assert(changedGrass>500);
+    // Banks are brighter than the same source texel in the next water tile.
+    assert(stillWater.getPixel(406,557).g > stillWater.getPixel(456,557).g);
     render(river,false);
     assert(scene.getTexture().copyToImage().saveToFile((root/"build/tests/field-water-preview.png").string()));
     for(int i=0;i<4;++i) {
