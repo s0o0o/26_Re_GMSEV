@@ -112,6 +112,27 @@ int main() {
     const auto feet=avatar.get_sprite().getPosition();
     fieldFrame(1.f,"build/tests/field-idle-105.png");
     assert(avatar.worldSpriteBounds().height<standing.height && avatar.get_sprite().getPosition()==feet);
+    const auto hamAtRest=hamster.monsterSprite(200.f,250.f,0.f).getGlobalBounds();
+    const auto hunAtRest=hun.monsterSprite(400.f,300.f,0.f).getGlobalBounds();
+    float hamMin=hamAtRest.height,hunMin=hunAtRest.height;
+    for(int i=0;i<32;++i) {
+        const float time=i*.10f;
+        const auto path="build/tests/monster-idle-"+std::to_string(i)+".png";
+        fieldFrame(time,path.c_str());
+        const auto ham=hamster.worldSpriteBounds(),hunBounds=hun.worldSpriteBounds();
+        hamMin=(std::min)(hamMin,ham.height);
+        hunMin=(std::min)(hunMin,hunBounds.height);
+        assert(hamster.get_sprite().getPosition()==sf::Vector2f(225.f,296.f));
+        assert(hun.get_sprite().getPosition()==sf::Vector2f(425.f,346.f));
+        assert(std::abs(ham.top+ham.height-296.f)<.01f);
+        assert(std::abs(hunBounds.top+hunBounds.height-346.f)<.01f);
+    }
+    assert(std::abs(hamAtRest.height-hamMin-3.f)<.01f);
+    assert(std::abs(hunAtRest.height-hunMin-2.f)<.01f);
+    hamster.move({world_regions::Id::SunnyPeak,9,9});
+    hamster.placeWorldSprite(hamster.lastWorldMove+.1f);
+    assert(hamster.get_sprite().getScale()==sf::Vector2f(1.5f,1.5f));
+    assert(hamster.get_sprite().getPosition()==sf::Vector2f(275.f,296.f));
     players.clear(); window.close(); g_window=nullptr;
     std::cout<<"Production client: resident ENTER/draw/LEAVE, no HP HUD, unknown type rejection, hostile types retained passed\n";
 }

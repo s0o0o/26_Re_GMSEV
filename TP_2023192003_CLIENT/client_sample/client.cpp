@@ -234,6 +234,13 @@ public:
         position=next;
     }
 
+    sf::Sprite monsterSprite(float x,float y,float sceneSeconds) const {
+        auto sprite=m_sprite;
+        const auto seconds=sceneSeconds>=0.f?sceneSeconds:combatClock.getElapsedTime().asSeconds();
+        world_character::placeMonster(sprite,x,y,world_character::monsterIdleCompression(_monType,id,seconds-lastWorldMove));
+        return sprite;
+    }
+
     void placeWorldSprite(float sceneSeconds) {
         const float x=(position.x-g_left_x)*static_cast<float>(TILE_WIDTH);
         const float y=(position.y-g_top_y)*static_cast<float>(TILE_WIDTH);
@@ -243,7 +250,7 @@ public:
                 const auto seconds=sceneSeconds>=0.f?sceneSeconds:combatClock.getElapsedTime().asSeconds();
                 m_sprite.setScale(world_character::scale,world_character::idleScaleY(seconds-lastWorldMove));
             }
-        } else if(town_npcs::hostile(_monType))world_character::placeMonster(m_sprite,x,y);
+        } else if(town_npcs::hostile(_monType)) m_sprite=monsterSprite(x,y,sceneSeconds);
         else m_sprite.setPosition(x+1.f,y+1.f);
     }
     void drawWaterReflection(sf::RenderTarget& target,float sceneSeconds) {
@@ -730,9 +737,7 @@ void ProcessPacket(char* ptr)
             const auto target=players.find(p->targetId);
             if(target!=players.end() && target->second.position.region==avatar.position.region) {
                 const auto position=target->second.position;
-                auto sprite=target->second.get_sprite();
-                world_character::placeMonster(sprite,position.x*50.f,position.y*50.f);
-                const auto bounds=sprite.getGlobalBounds();
+                const auto bounds=target->second.monsterSprite(position.x*50.f,position.y*50.f,now).getGlobalBounds();
                 combatHud().addImpact({bounds.left+bounds.width*.5f,bounds.top-5.f},now);
             }
         }
