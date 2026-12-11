@@ -120,7 +120,6 @@ sf::String fromUtf8(const char* value) {
 
 bool isMonNear = true;
 bool isChat = false;
-bool isAttackAnim = false;
 bool isGetSeed = false;
 bool isMinusHp = false;
 bool isGetPotion = false;
@@ -351,8 +350,6 @@ sf::Texture* hunsterProfile;
 
 sf::Texture* getSeedTex;
 sf::Sprite getSeedSprite;
-sf::Texture* attackTex;
-sf::Sprite attackSprite;
 sf::Texture* minusHpTex;
 sf::Sprite minusHpSprite;
 sf::Texture* hpTex;
@@ -391,7 +388,6 @@ void client_initialize()
 	hunHam = new sf::Texture;
 
 	getSeedTex = new sf::Texture;
-	attackTex = new sf::Texture;
 	minusHpTex = new sf::Texture;
 	hpTex = new sf::Texture;
 	killTex = new sf::Texture;
@@ -412,7 +408,6 @@ void client_initialize()
 	hunsterProfile->loadFromFile("hunProfile.png");
 
 	getSeedTex->loadFromFile("getSeed.png");
-	attackTex->loadFromFile("attack.png");
 	minusHpTex->loadFromFile("minusHp.png");
 	hpTex->loadFromFile("hpGet.png");
 	killTex->loadFromFile("kill.png");
@@ -422,7 +417,6 @@ void client_initialize()
 	monProfileSprite.setTexture(*monProfile);
 
 	getSeedSprite.setTexture(*getSeedTex);
-	attackSprite.setTexture(*attackTex);
 	minusHpSprite.setTexture(*minusHpTex);
 	hpSprite.setTexture(*hpTex);
 	killSprite.setTexture(*killTex);
@@ -736,7 +730,10 @@ void ProcessPacket(char* ptr)
             const auto target=players.find(p->targetId);
             if(target!=players.end() && target->second.position.region==avatar.position.region) {
                 const auto position=target->second.position;
-                combatHud().addImpact({position.x*50.f+25.f,position.y*50.f+4.f},now);
+                auto sprite=target->second.get_sprite();
+                world_character::placeMonster(sprite,position.x*50.f,position.y*50.f);
+                const auto bounds=sprite.getGlobalBounds();
+                combatHud().addImpact({bounds.left+bounds.width*.5f,bounds.top-5.f},now);
             }
         }
         for(int i=0;i<nearMonCnt;++i) if(nearMonsters[i].monId == p->targetId) {
@@ -744,7 +741,6 @@ void ProcessPacket(char* ptr)
         }
         if(p->attackerId == g_myid) {
             avatar._seedNum=p->seedNum; seedNumText.setString(to_string(avatar._seedNum));
-            isAttackAnim=true; uiTime=chrono::system_clock::now()+chrono::milliseconds(450);
             if(p->targetHp == 0) { isKill=true; killTime=chrono::system_clock::now()+chrono::milliseconds(400); }
         }
         break;
@@ -1056,15 +1052,6 @@ void client_main()
 		else {
 			killSprite.setPosition(0, 0);
 			g_window->draw(killSprite);
-		}
-	}
-	else if (isAttackAnim) {
-		if (uiTime < chrono::system_clock::now()) {
-			isAttackAnim = false;
-		}
-		else {
-			attackSprite.setPosition(0, 0);
-			g_window->draw(attackSprite);
 		}
 	}
 	else if (isGetPotion) {

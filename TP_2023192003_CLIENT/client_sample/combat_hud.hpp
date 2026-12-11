@@ -41,7 +41,7 @@ public:
     }
 
     void drawImpacts(sf::RenderTarget& target,sf::Vector2f camera,float now) const {
-        static const std::array<sf::Vector2f,5> velocities={{{-166,-72},{-109,-137},{-5,-190},{106,-133},{161,-63}}};
+        static const std::array<sf::Vector2f,5> velocities={{{-157,-48},{-94,-101},{92,-114},{133,-65},{181,-35}}};
         sf::VertexArray pixels(sf::Quads);
         for(const auto& hit:impacts_) {
             const float age=now-hit.started;
@@ -49,10 +49,10 @@ public:
             const float life=age/impactSeconds;
             const auto origin=hit.origin-camera;
             for(std::size_t i=0;i<velocities.size();++i) {
-                const float x=std::round(origin.x+velocities[i].x*(age+.065f));
-                const float y=std::round(origin.y+velocities[i].y*(age+.065f)+260.f*age*age);
+                const float x=std::round(origin.x+velocities[i].x*(age+.09f));
+                const float y=std::round(origin.y+velocities[i].y*(age+.09f)+260.f*age*age);
                 const float size=life>.62f ? 2.f : 4.f;
-                const auto alpha=static_cast<sf::Uint8>(255.f*(1.f-life));
+                const auto alpha=static_cast<sf::Uint8>(255.f*(1.f-life*life));
                 const auto color=i%2==0 ? sf::Color(170,40,47,alpha) : sf::Color(224,78,69,alpha);
                 pixels.append({{x,y},color});
                 pixels.append({{x+size,y},color});

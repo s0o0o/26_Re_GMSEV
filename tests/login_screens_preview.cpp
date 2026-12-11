@@ -99,7 +99,11 @@ int main() {
     assert(countVisible(later)>0 && countVisible(expired)==0);
     assert(std::memcmp(first.getPixelsPtr(),later.getPixelsPtr(),900*800*4)!=0);
     const auto panned=effectOnly(impactStart+.05f,{camera.x+50.f,camera.y});
-    for(unsigned y=255;y<325;++y) for(unsigned x=430;x<520;++x)
+    world_character::placeMonster(enemySprite,(enemy.x-g_left_x)*50.f,(enemy.y-g_top_y)*50.f);
+    const auto head=enemySprite.getGlobalBounds().top;
+    for(unsigned y=0;y<800;++y) for(unsigned x=0;x<900;++x)
+        if(first.getPixel(x,y).a) assert(y<head);
+    for(unsigned y=230;y<290;++y) for(unsigned x=430;x<520;++x)
         assert(first.getPixel(x,y)==panned.getPixel(x-50,y));
     for(int i=0;i<4;++i) {
         const float time=impactStart+.035f+i*.08f;
