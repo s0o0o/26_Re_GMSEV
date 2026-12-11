@@ -1,5 +1,6 @@
 #pragma once
 #include <SFML/Graphics.hpp>
+#include <filesystem>
 #include "field_water.hpp"
 #include "field_lighting.hpp"
 #include "../../shared/field_chunks.hpp"
@@ -26,11 +27,11 @@ private:
         default: return {1050,145};
         }
     }
-    static void quad(sf::VertexArray& mesh,int x,int y,int left,int top,sf::Vector2i uv) {
-        const float px=(x-left)*50.f,py=(y-top)*50.f;
+    static void quad(sf::VertexArray& mesh,int x,int y,int left,int top,sf::Vector2i uv,float size=50.f,float insetX=0.f,float insetY=0.f) {
+        const float px=(x-left)*50.f+insetX,py=(y-top)*50.f+insetY;
         const float u=static_cast<float>(uv.x),v=static_cast<float>(uv.y);
-        mesh.append({{px,py},{u,v}}); mesh.append({{px+50,py},{u+16,v}});
-        mesh.append({{px+50,py+50},{u+16,v+16}}); mesh.append({{px,py+50},{u,v+16}});
+        mesh.append({{px,py},{u,v}}); mesh.append({{px+size,py},{u+16,v}});
+        mesh.append({{px+size,py+size},{u+16,v+16}}); mesh.append({{px,py+size},{u,v+16}});
     }
     static void rail(sf::VertexArray& mesh,float x,float y,float w,float h) {
         const sf::Color wood(112,73,38);
@@ -38,24 +39,16 @@ private:
         mesh.append({{x+w,y+h},wood}); mesh.append({{x,y+h},wood});
     }
 public:
-    bool load(const sf::Image& sourceImage) {
+    bool load(const sf::Image& sourceImage,const std::filesystem::path& flowersPath) {
         if(sourceImage.getSize().x<1696 || sourceImage.getSize().y<724 || !atlas_.loadFromImage(sourceImage)) return false;
-        // Baked grass surrounds both crops. Keep the warm wood and petal pixels only.
+        // Keep the silhouette of the stump and discard the green grass behind it.
         sf::Image stump;
         stump.create(92,51,sf::Color::Transparent);
         for(unsigned y=0;y<51;++y) for(unsigned x=0;x<92;++x) {
             const auto color=sourceImage.getPixel(360+x,421+y);
             if(color.r>color.g+8) stump.setPixel(x,y,color);
         }
-        sf::Image petals;
-        petals.create(32,16,sf::Color::Transparent);
-        for(unsigned y=0;y<16;++y) for(unsigned x=0;x<16;++x) {
-            const auto gold=sourceImage.getPixel(363+x,7+y);
-            const auto pink=sourceImage.getPixel(277+x,63+y);
-            if(gold.r>gold.g+14) petals.setPixel(x,y,gold);
-            if(pink.r>pink.g+20) petals.setPixel(x+16,y,pink);
-        }
-        if(!stump_.loadFromImage(stump) || !petals_.loadFromImage(petals)) return false;
+        if(!stump_.loadFromImage(stump) || !petals_.loadFromFile(flowersPath.string())) return false;
         stump_.setSmooth(false);
         petals_.setSmooth(false);
         atlas_.setSmooth(false);
@@ -98,7 +91,7 @@ public:
         for(int y=top;y<top+16;++y) for(int x=left;x<left+18;++x) {
             const auto detail=field_landmarks::detail(x,y);
             if(detail!=1 && detail!=3) continue;
-            quad(flowers,x,y,left,top,detail==1 ? sf::Vector2i{0,0} : sf::Vector2i{16,0});
+            quad(flowers,x,y,left,top,detail==1 ? sf::Vector2i{0,0} : sf::Vector2i{16,0},32.f,9.f,10.f);
             ++last_.details;
         }
         if(flowers.getVertexCount())

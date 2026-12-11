@@ -84,7 +84,7 @@ public:
         if (!outdoor_.loadFromImage(field) || !loadOutdoorEdges(field)) return false;
         outdoor_.setSmooth(false);
         light_.load();
-        return field_.load(source);
+        return field_.load(source,std::filesystem::path(path).parent_path()/"field-flowers.png");
     }
     void draw(sf::RenderTarget& target,world_regions::Id region,int left,int top,bool lighting=true,float sceneSeconds=0.f) const {
         const bool field = region==world_regions::Id::SunnyPeak;
