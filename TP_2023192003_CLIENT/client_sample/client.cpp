@@ -731,7 +731,14 @@ void ProcessPacket(char* ptr)
     }
     case S2C_P_ATTACK_PtoN: {
         auto p=reinterpret_cast<sc_packet_attack_success*>(ptr);
-        combatHud().hit(p->targetId,p->targetHp,combatClock.getElapsedTime().asSeconds());
+        const float now=combatClock.getElapsedTime().asSeconds();
+        if(combatHud().hit(p->targetId,p->targetHp,now)) {
+            const auto target=players.find(p->targetId);
+            if(target!=players.end() && target->second.position.region==avatar.position.region) {
+                const auto position=target->second.position;
+                combatHud().addImpact({position.x*50.f+25.f,position.y*50.f+4.f},now);
+            }
+        }
         for(int i=0;i<nearMonCnt;++i) if(nearMonsters[i].monId == p->targetId) {
             nearMonsters[i].monHp=p->targetHp; monHpText[i].setString(to_string(p->targetHp));
         }
@@ -1013,6 +1020,7 @@ void client_main()
     clubhouseRenderer().drawPickups(*g_window,&clientMapData[0][0],SCREEN_WIDTH,SCREEN_HEIGHT);
 	temp = false;
     drawWorldActors(*g_window,sceneSeconds);
+    combatHud().drawImpacts(*g_window,{g_left_x*50.f,g_top_y*50.f},sceneSeconds);
     combatHud().drawMessage(*g_window,gameFont(),combatClock.getElapsedTime().asSeconds());
     clubhouseRenderer().drawLabel(*g_window,gameFont(),avatar.position.region);
     travelPanel.draw(*g_window,gameFont(),avatar.position.region,travelState,

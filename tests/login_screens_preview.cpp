@@ -63,6 +63,7 @@ int main() {
     sc_packet_attack_success damage{};
     damage.size=sizeof(damage); damage.type=S2C_P_ATTACK_PtoN; damage.targetId=enemy.id;
     damage.attackerId=99; damage.seedNum=100; damage.targetHp=2;
+    const float impactStart=combatClock.getElapsedTime().asSeconds();
     process_data(reinterpret_cast<char*>(&damage),sizeof(damage));
     assert(avatar._seedNum == 22 && combatHud().hp(enemy.id) == 2);
     sc_packet_attack_feedback notice{};
@@ -77,7 +78,42 @@ int main() {
     combatHud().drawMessage(frame,gameFont(),combatClock.getElapsedTime().asSeconds());
     frame.display();
     assert(frame.getTexture().copyToImage().saveToFile((root / "build/tests/combat-feedback.png").string()));
-    damage.attackerId=1; damage.seedNum=21;
+    const sf::Vector2f camera{g_left_x*50.f,g_top_y*50.f};
+    const auto effectOnly=[&](float time,sf::Vector2f offset) {
+        frame.clear(sf::Color::Transparent);
+        combatHud().drawImpacts(frame,offset,time);
+        frame.display();
+        return frame.getTexture().copyToImage();
+    };
+    const auto first=effectOnly(impactStart+.05f,camera);
+    const auto later=effectOnly(impactStart+.15f,camera);
+    const auto expired=effectOnly(impactStart+.32f,camera);
+    const auto countVisible=[](const sf::Image& image) {
+        int count=0;
+        const auto size=image.getSize();
+        for(unsigned y=0;y<size.y;++y) for(unsigned x=0;x<size.x;++x)
+            count+=image.getPixel(x,y).a!=0;
+        return count;
+    };
+    assert(countVisible(first)>0 && countVisible(first)<=80);
+    assert(countVisible(later)>0 && countVisible(expired)==0);
+    assert(std::memcmp(first.getPixelsPtr(),later.getPixelsPtr(),900*800*4)!=0);
+    const auto panned=effectOnly(impactStart+.05f,{camera.x+50.f,camera.y});
+    for(unsigned y=255;y<325;++y) for(unsigned x=430;x<520;++x)
+        assert(first.getPixel(x,y)==panned.getPixel(x-50,y));
+    for(int i=0;i<4;++i) {
+        const float time=impactStart+.035f+i*.08f;
+        frame.clear();
+        clubhouseRenderer().draw(frame,avatar.position.region,g_left_x,g_top_y);
+        world_character::placeMonster(enemySprite,(enemy.x-g_left_x)*50.f,(enemy.y-g_top_y)*50.f);
+        frame.draw(enemySprite);
+        combatHud().drawMonster(frame,gameFont(),enemy.id,enemySprite.getGlobalBounds(),time);
+        combatHud().drawImpacts(frame,camera,time);
+        frame.display();
+        assert(frame.getTexture().copyToImage().saveToFile((root / ("build/tests/monster-pixel-hit-"+std::to_string(i)+".png")).string()));
+    }
+    damage.attackerId=1; damage.seedNum=21; damage.targetHp=0;
+    const float lethalStart=combatClock.getElapsedTime().asSeconds();
     process_data(reinterpret_cast<char*>(&damage),sizeof(damage));
     assert(avatar._seedNum == 21);
     sc_packet_monster_die dead{};
@@ -85,6 +121,9 @@ int main() {
     nearMonCnt=1; nearMonsters[0]={enemy.id,2,1};
     process_data(reinterpret_cast<char*>(&dead),sizeof(dead));
     assert(players.count(enemy.id) == 0 && combatHud().hp(enemy.id) == -1 && nearMonCnt == 0);
+    assert(countVisible(effectOnly(lethalStart+.05f,camera))>0);
+    combatHud().clear();
+    assert(countVisible(effectOnly(lethalStart+.05f,camera))==0);
     sc_packet_monster_near lateList{};
     lateList.size=static_cast<std::uint8_t>(offsetof(sc_packet_monster_near,monsters)+sizeof(nearMonsterInfo));
     lateList.type=S2C_P_MONSTER_NEAR; lateList.monCount=1; lateList.monsters[0]={enemy.id,0,1};

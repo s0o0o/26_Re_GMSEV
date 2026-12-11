@@ -2,10 +2,16 @@
 #include "ui_alignment.hpp"
 #include "../../shared/combat_rules.hpp"
 #include <map>
+#include <array>
+#include <cmath>
 
 class CombatHud {
     struct Monster { int hp=5; int maxHp=5; int damage=0; float hitUntil=0; };
     std::map<int,Monster> monsters_;
+    static constexpr float impactSeconds=.24f;
+    struct Impact { sf::Vector2f origin; float started=-1.f; };
+    std::array<Impact,24> impacts_{};
+    std::size_t nextImpact_=0;
     sf::String message_;
     float messageUntil_=0;
 public:
@@ -15,14 +21,46 @@ public:
         monsters_[id]=state;
     }
     void leave(int id) { monsters_.erase(id); }
-    void clear() { monsters_.clear(); messageUntil_=0; }
+    void clear() { monsters_.clear(); impacts_={}; nextImpact_=0; messageUntil_=0; }
     int hp(int id) const { auto it=monsters_.find(id); return it == monsters_.end() ? -1 : it->second.hp; }
-    void hit(int id,int hp,float now) {
+    bool hit(int id,int hp,float now) {
         auto it=monsters_.find(id);
-        if(it == monsters_.end()) return;
+        if(it == monsters_.end()) return false;
         auto& m=it->second;
         const int value=hp < 0 ? 0 : (hp > m.maxHp ? m.maxHp : hp);
-        m.damage=m.hp-value; m.hp=value; m.hitUntil=now+.45f;
+        const int damage=m.hp-value;
+        m.hp=value;
+        if(damage<=0) return false;
+        m.damage=damage;
+        m.hitUntil=now+.45f;
+        return true;
+    }
+    void addImpact(sf::Vector2f worldOrigin,float now) {
+        impacts_[nextImpact_]={worldOrigin,now};
+        nextImpact_=(nextImpact_+1)%impacts_.size();
+    }
+
+    void drawImpacts(sf::RenderTarget& target,sf::Vector2f camera,float now) const {
+        static const std::array<sf::Vector2f,5> velocities={{{-166,-72},{-109,-137},{-5,-190},{106,-133},{161,-63}}};
+        sf::VertexArray pixels(sf::Quads);
+        for(const auto& hit:impacts_) {
+            const float age=now-hit.started;
+            if(hit.started<0.f || age<0.f || age>=impactSeconds) continue;
+            const float life=age/impactSeconds;
+            const auto origin=hit.origin-camera;
+            for(std::size_t i=0;i<velocities.size();++i) {
+                const float x=std::round(origin.x+velocities[i].x*(age+.065f));
+                const float y=std::round(origin.y+velocities[i].y*(age+.065f)+260.f*age*age);
+                const float size=life>.62f ? 2.f : 4.f;
+                const auto alpha=static_cast<sf::Uint8>(255.f*(1.f-life));
+                const auto color=i%2==0 ? sf::Color(170,40,47,alpha) : sf::Color(224,78,69,alpha);
+                pixels.append({{x,y},color});
+                pixels.append({{x+size,y},color});
+                pixels.append({{x+size,y+size},color});
+                pixels.append({{x,y+size},color});
+            }
+        }
+        if(pixels.getVertexCount()) target.draw(pixels);
     }
     void feedback(AttackFeedback reason,float now) {
         switch(reason) {
@@ -42,8 +80,6 @@ public:
         sf::RectangleShape fill({44.f*m.hp/m.maxHp,5}); fill.setPosition(x+1,y-6);
         fill.setFillColor({128,177,80}); target.draw(fill);
         if(now < m.hitUntil && m.damage > 0) {
-            sf::RectangleShape flash({bounds.width,bounds.height}); flash.setPosition(bounds.left,y); flash.setFillColor({255,224,150,65});
-            flash.setOutlineColor({240,154,67}); flash.setOutlineThickness(2); target.draw(flash);
             PixelText amount("-"+std::to_string(m.damage),font,22); amount.setFillColor({153,50,40});
             centerText(amount,{x-2,y-40,52,28}); target.draw(amount);
         }

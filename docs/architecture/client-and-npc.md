@@ -108,3 +108,7 @@ client_main의 왼쪽 위 디버그 좌표 문자열 생성·draw만 제거했�
 ## 몬스터 처치 경험치 #118
 
 클라이언트 `ProcessPacket`은 로그인 `S2C_P_AVATAR_INFO`와 전투·채집의 `S2C_P_STAT_CHANGE`에서 확정된 레벨과 EXP를 받는다. `drawProfileHud`는 매 프레임 기존 LEVEL/EXP 슬롯에 값을 표시한다. 서버 진행도는 [처치 보상 명세](../specs/monster-progression.md)에 정리했다.
+
+## 몬스터 피격 도트 #119
+
+`ProcessPacket`이 서버 피격 패킷에서 실제 HP 감소를 확인하면 몬스터의 타일 위치에서 도트 효과를 시작한다. `CombatHud`의 최대 24개 기록은 월드 좌표와 시작 시간을 담고, 0.24초 동안 다섯 도트의 위치·크기·투명도로 계산한다. 카메라를 뺀 뒤 캐릭터 위에 그린다. 사망 처리로 몬스터 HUD가 지워져도 이미 시작한 효과는 끝까지 재생되며, 지역 변경 초기화에는 함께 지워진다. [피격 명세](../specs/monster-pixel-hit.md)
