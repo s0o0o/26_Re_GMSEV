@@ -59,7 +59,7 @@ Snapshot waitSnapshot(std::uint64_t connection,const char* event,Predicate predi
 }
 int saveCount(int account) { std::lock_guard<std::mutex> lock(mutex); return saves[account]; }
 int loadCount(int account) { std::lock_guard<std::mutex> lock(mutex); return loads[account]; }
-struct Peer { SOCKET socket; Snapshot accepted; std::vector<sc_packet_attack_success> combat; int deaths=0,chats=0; avatar_appearance::Value receivedAppearance; };
+struct Peer { SOCKET socket; Snapshot accepted; std::vector<sc_packet_attack_success> combat; int deaths=0,chats=0; avatar_appearance::Value receivedAppearance; std::vector<sc_packet_stat_change> stats; };
 Peer connectPeer(const sockaddr_in& address,std::uint64_t after) {
     SOCKET socket=::socket(AF_INET,SOCK_STREAM,IPPROTO_TCP); assert(socket != INVALID_SOCKET);
     DWORD timeout=2000;
@@ -103,6 +103,11 @@ std::vector<char> receive(Peer& peer,Clock::time_point deadline=(Clock::time_poi
     assert(is_valid_server_packet(reinterpret_cast<const std::uint8_t*>(packet.data()),packet.size()));
     if(static_cast<std::uint8_t>(packet[1]) == S2C_P_ATTACK_PtoN) {
         sc_packet_attack_success hit{}; std::memcpy(&hit,packet.data(),sizeof(hit)); peer.combat.push_back(hit);
+    }
+    if(static_cast<std::uint8_t>(packet[1]) == S2C_P_STAT_CHANGE) {
+        sc_packet_stat_change stat{};
+        std::memcpy(&stat,packet.data(),sizeof(stat));
+        peer.stats.push_back(stat);
     }
     if(static_cast<std::uint8_t>(packet[1]) == S2C_P_MONSTER_DIE) ++peer.deaths;
     if(static_cast<std::uint8_t>(packet[1]) == S2C_P_CHAT) ++peer.chats;
@@ -953,6 +958,15 @@ void runWorldState(const sockaddr_in& address,std::vector<std::thread>& workers)
         peers.push_back(connectPeer(address,last)); last=peers.back().accepted.connection;
         login(peers.back(),40000+i,true);
     }
+    {
+        WorldStateLock lock;
+        for(auto& peer : peers) {
+            auto player=peer.accepted.owner.lock();
+            assert(player);
+            player->object._level=1;
+            player->object._exp=15;
+        }
+    }
     // All four move simultaneously; each response must retain its own coordinates and token.
     parallelPeers(count,[&](int i) {
         for(int step=0;step<20;++step) movePair(peers[i],static_cast<std::uint32_t>(10000+i*100+step*2));
@@ -1000,6 +1014,7 @@ void runWorldState(const sockaddr_in& address,std::vector<std::thread>& workers)
         ++spent[reference[i].attackerId];
         assert(reference[i].seedNum == 10-spent[reference[i].attackerId]);
     }
+    const auto winner=reference.back().attackerId;
     // A request after death must not consume another seed or emit another death.
     attack(0);
     for(int i=0;i<count;++i) {
@@ -1008,6 +1023,9 @@ void runWorldState(const sockaddr_in& address,std::vector<std::thread>& workers)
         auto probe=new OVER_EXP; probe->_compType=OP_LOGIN_FAIL; probe->owner=peer.accepted.owner.lock();
         assert(PostQueuedCompletionStatus(g_hiocp,1,peer.accepted.id,&probe->_over));
         const auto expectedSeeds=10-spent[peer.accepted.id];
+        const bool killed=peer.accepted.id==winner;
+        assert(peer.stats.size()==static_cast<std::size_t>(killed));
+        if(killed) assert(peer.stats[0].level==2 && peer.stats[0].exp==5 && peer.stats[0].seedNum==expectedSeeds);
         waitSnapshot(peer.accepted.connection,"probe",[&](const Snapshot& s) {
             return s.x == spawnX && s.y == spawnY && s.hp == 10 && s.seeds == expectedSeeds &&
                 s.targetHp == 0 && s.targetDead && s.totalSeeds == 35 && s.ownView == count-1 &&
@@ -1018,6 +1036,8 @@ void runWorldState(const sockaddr_in& address,std::vector<std::thread>& workers)
     for(int i=0;i<count;++i) {
         std::lock_guard<std::mutex> lock(mutex);
         const auto& saved=savedState.at(40000+i);
+        const bool killed=peers[i].accepted.id==winner;
+        assert(saved._level==(killed?2:1) && saved._exp==(killed?5:15));
         assert(testLegacy(saved).x == spawnX && testLegacy(saved).y == spawnY && saved._hp == 10 && saved._seedNum == 10-spent[peers[i].accepted.id]);
     }
     const auto deadline=Clock::now()+std::chrono::seconds(3);

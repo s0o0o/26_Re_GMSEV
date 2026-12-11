@@ -51,3 +51,7 @@ world 잠금 안에서 상태 스냅샷을 만들고 DB 호출은 world 밖에�
 #53의 transitionRegion은 기존 포털과 명시적 귀환 요청을 공통 처리한다. [전환 흐름](travel.md). 새 DB 저장 형식이나 개인 집은 도입하지 않았다.
 
 field_content/DB에는 legacy 호환이 남는다. #52에서 GUIstress도 region/local로 바뀌었고 #54에서 전체 map_data는 제거했다. 새 지역은 자료·충돌·활성범위·DB 표현을 함께 설계해야 한다. tests/legacy_position_fixture.hpp는 과거 시나리오를 보존하는 테스트 어댑터이며 생산 위치 필드가 아니다.
+
+## 몬스터 처치와 진행도 #118
+
+서버 `C2S_P_ATTACK`은 월드와 대상 전투 잠금 아래 기존 HP 감소가 처음 사망을 만들 때만 [보상 규칙](../../shared/player_progression.hpp)을 호출한다. 막타 플레이어에게만 보상을 누적하며, 레벨 상승에 사용한 양만큼 EXP를 뺀다. 기존 공격·사망 알림을 큐에 넣고 공격자에게 기존 스탯 메시지 한 건을 보낸다. 저장과 복구는 기존 level/exp 컬럼 및 세션 종료 저장 경로를 사용한다. [진행도 명세](../specs/monster-progression.md)

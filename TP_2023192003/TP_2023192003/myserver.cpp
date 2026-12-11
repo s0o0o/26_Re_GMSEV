@@ -19,6 +19,7 @@
 #include "../../shared/field_content.hpp"
 #include <cstring>
 #include "world_map.hpp"
+#include "../../shared/player_progression.hpp"
 #include "pathfinder.hpp"
 #include "../../shared/login_input.hpp"
 #include "game_session.hpp"
@@ -746,10 +747,13 @@ void processPacket(const std::shared_ptr<GAMESESSION>& session, char* packetFrom
             if (!hit.applied) continue;
             auto audience=target->getNearBySessions();
             audience.insert(sessionId);
+            bool rewarded=false;
             if (hit.died) {
                 markMonsterDead(target->monster,respawn_policy::now());
+                rewarded=player_progression::rewardKill(session->object._level,session->object._exp,target->monster._monType);
             }
             publishCombat(*target,sessionId,session->object._seedNum,hit.died,audience);
+            if(rewarded) session->sendStatChange(0); // No pickup animation for a combat reward.
 			if (target->object._hp <= 0) {
 				cout << target->object._id << " »ç¸Á " << endl;
 				target->object._hp = 0;

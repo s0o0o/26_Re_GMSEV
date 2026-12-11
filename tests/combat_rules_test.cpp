@@ -1,9 +1,21 @@
 #include "../shared/combat_rules.hpp"
+#include "../shared/player_progression.hpp"
 #include <cassert>
 #include <mutex>
 #include <thread>
 #include <vector>
 int main() {
+    std::int16_t level=1,exp=0;
+    assert(player_progression::rewardKill(level,exp,1) && level==1 && exp==10);
+    assert(player_progression::rewardKill(level,exp,1) && level==2 && exp==0);
+    assert(player_progression::rewardKill(level,exp,2) && level==2 && exp==20);
+    exp=25;
+    assert(player_progression::rewardKill(level,exp,2) && level==3 && exp==15);
+    assert(!player_progression::rewardKill(level,exp,999) && level==3 && exp==15);
+    level=player_progression::maxLevel-1;
+    exp=999;
+    assert(player_progression::rewardKill(level,exp,1) && level==player_progression::maxLevel && exp==0);
+    assert(!player_progression::rewardKill(level,exp,2));
     short hp=5,seeds=2;
     auto hit=combat_rules::apply(hp,seeds,2);
     assert(hit.applied && !hit.died && hit.damage == 2 && hp == 3 && seeds == 1);

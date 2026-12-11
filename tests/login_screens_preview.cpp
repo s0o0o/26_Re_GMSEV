@@ -186,6 +186,7 @@ int main() {
         sc_packet_avatar_info info{};
         info.size = sizeof(info); info.type = S2C_P_AVATAR_INFO;
         info.id = 1; info.x = 10; info.y = 12; info.character_kind = 1;
+        info.level=1; info.exp=15;
         sc_packet_avatar_login_ok ok{};
         ok.size = sizeof(ok); ok.type = S2C_P_AVATAR_LOGIN_OK; ok.id = 1;
         std::vector<char> reply(sizeof(info)+sizeof(ok));
@@ -202,6 +203,14 @@ int main() {
         waitForReply();
         assert(loginFlow.stage() == GAMESTATE::GameScreen);
         assert(g_myid == 1 && g_left_x == world_layout::cameraX(10) && g_top_y == world_layout::cameraY(12));
+        profileFontInit();
+        assert(levelText.getString()=="1" && expText.getString()=="15");
+        sc_packet_stat_change reward{};
+        reward.size=sizeof(reward); reward.type=S2C_P_STAT_CHANGE; reward.id=1;
+        reward.level=2; reward.exp=5;
+        process_data(reinterpret_cast<char*>(&reward),sizeof(reward));
+        profileFontInit();
+        assert(levelText.getString()=="2" && expText.getString()=="5");
         sc_packet_move move{};
         move.size=sizeof(move); move.type=S2C_P_MOVE; move.id=1;
         players.emplace(77,OBJECT{}); combatHud().enter(77,3,5);

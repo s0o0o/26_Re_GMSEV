@@ -104,3 +104,7 @@ profileFontInit는 avatar의 실제 이름/씨앗/레벨/체력/경험치를 매
 ## #83 좌표 표시와 NPC 이름 앵커
 
 client_main의 왼쪽 위 디버그 좌표 문자열 생성·draw만 제거했다. 게임 위치와 지도 안의 좌표 표시는 유지한다. ui_alignment::npcNameArea는 현재 sprite.getGlobalBounds()의 left, top-24에 폭160 이상·높이20의 이름 슬롯을 만든다. town_npc_renderer의 주민과 client.cpp의 비플레이어 이름은 이 슬롯에 leftText로 정렬한다. 프레임 크기·반전·스케일이 반영된 실제 머리 위를 따라가며 플레이어 이름 경로는 바꾸지 않았다. [명세와 실행 증거](../specs/portfolio-screen-cleanup.md)를 참조한다.
+
+## 몬스터 처치 경험치 #118
+
+클라이언트 `ProcessPacket`은 로그인 `S2C_P_AVATAR_INFO`와 전투·채집의 `S2C_P_STAT_CHANGE`에서 확정된 레벨과 EXP를 받는다. `drawProfileHud`는 매 프레임 기존 LEVEL/EXP 슬롯에 값을 표시한다. 서버 진행도는 [처치 보상 명세](../specs/monster-progression.md)에 정리했다.

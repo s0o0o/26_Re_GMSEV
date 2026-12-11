@@ -139,7 +139,7 @@ sf::Font& gameFont() {
 // text
 PixelText nameText;
 PixelText hpText;
-PixelText maxHpText;
+PixelText expText;
 PixelText levelText;
 PixelText seedNumText;
 
@@ -193,7 +193,7 @@ public:
         m_sprite.setTexture(hamsterCustomizer().worldTexture(value.fur,value.eyes,value.scarf,value.kind));
     }
 	char        name[NAME_SIZE];
-	short		_hp, _maxHp, _level, _exp, _seedNum, _damage; // hp, ÃÖ´ëhp, ·¹º§, °æÇèÄ¡. È¹µæ¾¾¾Ñ°¹¼ö
+	short		_hp, _maxHp, _level, _seedNum, _damage; // hp, ÃÖ´ëhp, ·¹º§, °æÇèÄ¡. È¹µæ¾¾¾Ñ°¹¼ö
 
 	bool		_isDie;
 	short		_monType=0;
@@ -216,6 +216,8 @@ public:
 	{
 		m_showing = false;
 	}
+
+	std::int32_t _exp=0;
 
 	void a_move(int x, int y) {
 		m_sprite.setPosition((float)x, (float)y);
@@ -609,9 +611,9 @@ void ProcessPacket(char* ptr)
 		avatar._hp = packet->hp;
 		hpText.setString(to_string(avatar._hp));
 		avatar._maxHp = packet->max_hp;
-		maxHpText.setString(" / " + to_string(avatar._maxHp));
 
 		avatar._level = packet->level;
+        avatar._exp = packet->exp;
 		levelText.setString(to_string(avatar._level));
 		avatar._seedNum = packet->seedNum;
 		seedNumText.setString(to_string(avatar._seedNum));
@@ -816,6 +818,7 @@ void ProcessPacket(char* ptr)
 		avatar._hp = p->hp;
 		hpText.setString(to_string(avatar._hp));
 		avatar._level = p->level;
+        avatar._exp = p->exp;
 		levelText.setString(to_string(avatar._level));
 		break;
 	}
@@ -872,8 +875,8 @@ void profileFontInit() {
     seedNumText.setString(std::to_string(avatar._seedNum));
     levelText.setString(std::to_string(avatar._level));
     hpText.setString(std::to_string(avatar._hp)+" / "+std::to_string(avatar._maxHp));
-    maxHpText.setString(std::to_string(avatar._exp));
-    PixelText* texts[]={&nameText,&seedNumText,&levelText,&hpText,&maxHpText};
+    expText.setString(std::to_string(avatar._exp));
+    PixelText* texts[]={&nameText,&seedNumText,&levelText,&hpText,&expText};
     const sf::FloatRect slots[]={profile_layout::nameSlot(),profile_layout::seedSlot(),profile_layout::levelSlot(),profile_layout::hpSlot(),profile_layout::expSlot()};
     for(int i=0;i<5;++i){texts[i]->setFont(gameFont());profile_layout::placeValue(*texts[i],slots[i],i==0);}
 }
@@ -923,7 +926,7 @@ void drawProfileHud(sf::RenderTarget& out) {
 	out.draw(nameText,profile_layout::selfStates());
 	out.draw(seedNumText,profile_layout::selfStates());
 	out.draw(hpText,profile_layout::selfStates());
-	out.draw(maxHpText,profile_layout::selfStates());
+	out.draw(expText,profile_layout::selfStates());
 	out.draw(levelText,profile_layout::selfStates());
     }
 }
