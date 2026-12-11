@@ -4,13 +4,13 @@
 #include "field_water.hpp"
 #include "field_lighting.hpp"
 #include "../../shared/field_chunks.hpp"
-#include "../../shared/field_landmarks.hpp"
+#include "../../shared/field_pickups.hpp"
 
 // Reuses the supplied Sunny Peak sheet; no world-sized texture is allocated.
 class FieldRenderer {
     sf::Texture atlas_;
     sf::Texture stump_;
-    sf::Texture petals_;
+    sf::Texture details_;
     mutable field_chunks::Cache cache_{12};
 public:
     struct DrawStats { int chunks=0,tiles=0,details=0,landmarks=0; };
@@ -39,7 +39,7 @@ private:
         mesh.append({{x+w,y+h},wood}); mesh.append({{x,y+h},wood});
     }
 public:
-    bool load(const sf::Image& sourceImage,const std::filesystem::path& flowersPath) {
+    bool load(const sf::Image& sourceImage,const std::filesystem::path& detailsPath) {
         if(sourceImage.getSize().x<1696 || sourceImage.getSize().y<724 || !atlas_.loadFromImage(sourceImage)) return false;
         // Keep the silhouette of the stump and discard the green grass behind it.
         sf::Image stump;
@@ -48,9 +48,9 @@ public:
             const auto color=sourceImage.getPixel(360+x,421+y);
             if(color.r>color.g+8) stump.setPixel(x,y,color);
         }
-        if(!stump_.loadFromImage(stump) || !petals_.loadFromFile(flowersPath.string())) return false;
+        if(!stump_.loadFromImage(stump) || !details_.loadFromFile(detailsPath.string())) return false;
         stump_.setSmooth(false);
-        petals_.setSmooth(false);
+        details_.setSmooth(false);
         atlas_.setSmooth(false);
         cache_.clear();
         return true;
@@ -87,15 +87,18 @@ public:
         }
         if(water.getVertexCount()) target.draw(water);
         // Small authored patches are ground decoration, never collision objects.
-        sf::VertexArray flowers(sf::Quads);
+        static const auto pickupLayout=field_pickups::makeLayout();
+        sf::VertexArray details(sf::Quads);
         for(int y=top;y<top+16;++y) for(int x=left;x<left+18;++x) {
             const auto detail=field_landmarks::detail(x,y);
-            if(detail!=1 && detail!=3) continue;
-            quad(flowers,x,y,left,top,detail==1 ? sf::Vector2i{0,0} : sf::Vector2i{16,0},32.f,9.f,10.f);
+            if(!detail) continue;
+            if(detail==2 && pickupLayout[field_pickups::index(x,y)]!=field_pickups::Kind::None) continue;
+            const int frame=detail==1 ? 0 : (detail==3 ? 1 : 2+(x+y)%2);
+            quad(details,x,y,left,top,{frame*16,0},32.f,9.f,10.f);
             ++last_.details;
         }
-        if(flowers.getVertexCount())
-            target.draw(flowers,sf::RenderStates(sf::BlendAlpha,sf::Transform::Identity,&petals_,light));
+        if(details.getVertexCount())
+            target.draw(details,sf::RenderStates(sf::BlendAlpha,sf::Transform::Identity,&details_,light));
         for(const auto& landmark:field_landmarks::all) {
             if(!field_landmarks::nearby(landmark,left,top)) continue;
             ++last_.landmarks;

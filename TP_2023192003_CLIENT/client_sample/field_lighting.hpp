@@ -102,22 +102,22 @@ inline void drawProjectedShadow(sf::RenderTarget& target,sf::Sprite sprite,float
     target.draw(sprite, projection);
 }
 
-inline void drawActorShadow(sf::RenderTarget& target, const sf::Sprite& sprite) {
-    const auto foot=sprite.getPosition();
-    drawProjectedShadow(target,sprite,.50f,83);
-
-    // Feather the contact shadow independently of the stretched silhouette.
+inline void drawContactShadow(sf::RenderTarget& target,sf::Vector2f center,sf::Vector2f radius,sf::Color color) {
     constexpr int segments = 12;
-    constexpr float radiusX = 18.f, radiusY = 6.f;
     sf::Vertex contact[segments + 2];
-    contact[0] = {foot, {46, 30, 35, 98}};
+    contact[0] = {center,color};
+    color.a=0;
     for (int i = 0; i < segments; ++i) {
         const float angle = i * 6.2831853f / segments;
-        contact[i + 1] = {{foot.x + radiusX * std::cos(angle), foot.y + radiusY * std::sin(angle)},
-                          {46, 30, 35, 0}};
+        contact[i + 1] = {{center.x + radius.x * std::cos(angle), center.y + radius.y * std::sin(angle)},color};
     }
     contact[segments + 1] = contact[1];
     target.draw(contact, segments + 2, sf::TriangleFan);
+}
+
+inline void drawActorShadow(sf::RenderTarget& target, const sf::Sprite& sprite) {
+    drawProjectedShadow(target,sprite,.50f,83);
+    drawContactShadow(target,sprite.getPosition(),{18.f,6.f},{46,30,35,98});
 }
 
 }

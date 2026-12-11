@@ -84,7 +84,7 @@ public:
         if (!outdoor_.loadFromImage(field) || !loadOutdoorEdges(field)) return false;
         outdoor_.setSmooth(false);
         light_.load();
-        return field_.load(source,std::filesystem::path(path).parent_path()/"field-flowers.png");
+        return field_.load(source,std::filesystem::path(path).parent_path()/"field-ground-details.png");
     }
     void draw(sf::RenderTarget& target,world_regions::Id region,int left,int top,bool lighting=true,float sceneSeconds=0.f) const {
         const bool field = region==world_regions::Id::SunnyPeak;
@@ -148,7 +148,8 @@ public:
         for(int y=0;y<rows;++y) for(int x=0;x<columns;++x) {
             sprite.setScale(.60f,.60f);
             sprite.setPosition(x*50.f+10.f,y*50.f+13.f);
-            switch(static_cast<Kind>(tiles[y*columns+x])) {
+            const auto kind=static_cast<Kind>(tiles[y*columns+x]);
+            switch(kind) {
             case Kind::Seed:
                 if(!seed.getSize().x) continue;
                 sprite.setTexture(seed);
@@ -168,6 +169,8 @@ public:
                 break;
             default: continue;
             }
+            const float radius=kind==Kind::Potion ? 10.f : 13.f;
+            field_lighting::drawContactShadow(target,{x*50.f+26.f,y*50.f+40.f},{radius,4.f},{54,44,32,110});
             target.draw(sprite);
         }
     }
