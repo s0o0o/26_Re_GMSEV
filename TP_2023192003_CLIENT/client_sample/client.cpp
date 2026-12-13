@@ -277,19 +277,19 @@ public:
         }
     }
 
-	void draw(sf::RenderTarget* output=nullptr,float sceneSeconds=-1.f) {
+	void draw(sf::RenderTarget* output=nullptr,float sceneSeconds=-1.f,const sf::Shader* light=nullptr) {
         auto& target=output?*output:*g_window;
 		if (false == m_showing) return;
         if(town_npcs::isResident(_monType)) {
             const auto seconds=sceneSeconds>=0.f?sceneSeconds:combatClock.getElapsedTime().asSeconds();
             const auto position=townMotion.sample(seconds);
-            townNpcRenderer().draw(target,_monType,(position.x-g_left_x)*50.f,(position.y-g_top_y)*50.f,gameFont(),name,seconds,townMotion.facing);
+            townNpcRenderer().draw(target,_monType,(position.x-g_left_x)*50.f,(position.y-g_top_y)*50.f,gameFont(),name,seconds,townMotion.facing,light);
             return;
         }
         placeWorldSprite(sceneSeconds);
         const float rx=(position.x-g_left_x)*static_cast<float>(TILE_WIDTH)+1.f;
         const float ry=(position.y-g_top_y)*static_cast<float>(TILE_WIDTH)+1.f;
-		target.draw(m_sprite);
+		target.draw(m_sprite,light);
 		if (m_mess_end_time < chrono::system_clock::now()) {
 			if (id != g_myid) {
                 if(id>=0 && id<MAX_USER) centerText(m_name,{rx-56.f,ry-51.f,160.f,20.f});
@@ -992,7 +992,8 @@ void drawWorldActors(sf::RenderTarget& output,float sceneSeconds) {
         for(const auto& entry:visible)entry.actor->drawWorldShadow(output,sceneSeconds);
         for(const auto& entry:visible)entry.actor->drawWaterReflection(output,sceneSeconds);
     }
-    for(const auto& entry:visible)entry.actor->draw(&output,sceneSeconds);
+    const auto* light=clubhouseRenderer().prepareActorLight(avatar.position.region,g_left_x,g_top_y,sceneSeconds);
+    for(const auto& entry:visible)entry.actor->draw(&output,sceneSeconds,light);
     for(const auto& entry:visible){
         const auto& actor=*entry.actor;
         if(actor.id>=MAX_USER && town_npcs::hostile(actor._monType))

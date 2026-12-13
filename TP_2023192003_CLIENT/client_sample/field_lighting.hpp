@@ -4,11 +4,14 @@
 
 namespace field_lighting {
 
+enum class Surface { Terrain, OutdoorActor, IndoorActor };
+
 class TerrainLight {
     sf::Shader shader_;
     bool ready_ = false;
 public:
     void load() {
+        if(ready_) return;
         ready_ = sf::Shader::isAvailable() && shader_.loadFromMemory(R"(
             uniform vec2 camera;
             varying vec2 world;
@@ -21,6 +24,7 @@ public:
         )", R"(
             uniform sampler2D terrain;
             uniform float cloudTime;
+            uniform int surface;
             varying vec2 world;
 
             // Write the shade in map coordinates so it stays attached to the roots.
@@ -64,6 +68,10 @@ public:
 
             void main() {
                 vec4 texel = texture2D(terrain, gl_TexCoord[0].xy) * gl_Color;
+                if(surface == 2) {
+                    gl_FragColor = vec4(texel.rgb * vec3(1.045, 0.993, 0.925), texel.a);
+                    return;
+                }
                 vec2 pixel = floor(world * 16.0) / 16.0;
                 float shade = trunkShadow(pixel);
                 // The smaller trunk is behind the hedge; the low stones cast a short shade.
@@ -79,16 +87,17 @@ public:
                 vec3 shaded = warm * mix(vec3(1.0), vec3(0.62, 0.68, 0.72), shade);
                 float cloud = cloudShadow(pixel);
                 shaded *= mix(vec3(1.0), vec3(0.79, 0.86, 0.91), cloud);
-                gl_FragColor = vec4(shaded, texel.a);
+                gl_FragColor = vec4(mix(texel.rgb, shaded, surface == 1 ? 0.52 : 1.0), texel.a);
             }
         )");
         if (ready_) shader_.setUniform("terrain", sf::Shader::CurrentTexture);
     }
 
-    const sf::Shader* prepare(int left, int top,float seconds) {
+    const sf::Shader* prepare(int left, int top,float seconds,Surface surface=Surface::Terrain) {
         if (!ready_) return nullptr;
         shader_.setUniform("camera", sf::Glsl::Vec2(static_cast<float>(left), static_cast<float>(top)));
         shader_.setUniform("cloudTime", seconds);
+        shader_.setUniform("surface", static_cast<int>(surface));
         return &shader_;
     }
 };

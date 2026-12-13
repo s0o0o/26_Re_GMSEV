@@ -48,7 +48,7 @@ int main() {
     const auto grass=before.getPixel(325,500);
     const auto sunlitGrass=after.getPixel(325,500);
     assert(int(sunlitGrass.g)-sunlitGrass.r < int(grass.g)-grass.r); // A warmer tint on grass.
-    assert(before.getPixel(475,415)==after.getPixel(475,415)); // Opaque avatar body.
+    assert(before.getPixel(475,415)!=after.getPixel(475,415)); // Opaque avatar receives field lighting.
     assert(before.getPixel(450,35)==after.getPixel(450,35)); // Region HUD.
     render(positions[0],false,true,false);
     const auto terrainOnly=scene.getTexture().copyToImage();

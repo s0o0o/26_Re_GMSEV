@@ -74,6 +74,7 @@ public:
         room.copy(source,0,0,{505,323,360,274},true);
         if (!texture_.loadFromImage(room)) return false;
         texture_.setSmooth(false);
+        light_.load();
         return true;
     }
     bool loadOutdoor(const std::string& path) {
@@ -114,6 +115,11 @@ public:
         portal.setFillColor({242,212,155}); portal.setOutlineColor({130,86,54}); portal.setOutlineThickness(2);
         portal.setPosition((10-left)*50.f+4,(field ? 12-top : 14-top)*50.f+28);
         target.draw(portal);
+    }
+    const sf::Shader* prepareActorLight(world_regions::Id region,int left,int top,float seconds) const {
+        using field_lighting::Surface;
+        return light_.prepare(left,top,seconds,region==world_regions::Id::SunnyPeak
+            ? Surface::OutdoorActor : Surface::IndoorActor);
     }
     // Compatibility for older diagnostic fixtures, not native client state.
     void draw(sf::RenderTarget& target,int legacyLeft,int top) const {

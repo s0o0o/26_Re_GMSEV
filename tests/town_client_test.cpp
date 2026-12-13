@@ -70,8 +70,9 @@ int main() {
             auto& front=remote.position.y<avatar.position.y?avatar:remote;
             back.drawWorldShadow(scene,0.f);
             front.drawWorldShadow(scene,0.f);
-            if(order==1) { remote.draw(&scene,0.f); avatar.draw(&scene,0.f); }
-            else { avatar.draw(&scene,0.f); remote.draw(&scene,0.f); }
+            const auto* light=clubhouseRenderer().prepareActorLight(avatar.position.region,g_left_x,g_top_y,0.f);
+            if(order==1) { remote.draw(&scene,0.f,light); avatar.draw(&scene,0.f,light); }
+            else { avatar.draw(&scene,0.f,light); remote.draw(&scene,0.f,light); }
         }
         scene.display();
         return scene.getTexture().copyToImage();
@@ -106,6 +107,52 @@ int main() {
         drawWorldActors(field,time);field.display();
         assert(field.getTexture().copyToImage().saveToFile(output));
     };
+    const auto verifyLight=[&](world_regions::Id region,const auto& draw,sf::FloatRect body) {
+        auto take=[&](const sf::Shader* shader) {
+            field.clear(sf::Color::Transparent);
+            draw(shader);
+            field.display();
+            return field.getTexture().copyToImage();
+        };
+        const auto before=take(nullptr);
+        const auto* shader=clubhouseRenderer().prepareActorLight(region,g_left_x,g_top_y,0.f);
+        assert(shader);
+        const auto after=take(shader);
+        bool cloudChanged=false;
+        for(float time:{8.f,24.f,48.f,80.f}) {
+            const auto shiftedCloud=take(clubhouseRenderer().prepareActorLight(region,g_left_x,g_top_y,time));
+            cloudChanged|=std::memcmp(after.getPixelsPtr(),shiftedCloud.getPixelsPtr(),900*800*4)!=0;
+        }
+        assert(cloudChanged==(region==world_regions::Id::SunnyPeak));
+        unsigned litPixels=0;
+        for(unsigned y=0;y<800;++y) for(unsigned x=0;x<900;++x) {
+            const auto a=before.getPixel(x,y),b=after.getPixel(x,y);
+            assert(a.a==b.a);
+            if(a!=b) {
+                assert(body.contains(static_cast<float>(x)+.5f,static_cast<float>(y)+.5f));
+                ++litPixels;
+            }
+        }
+        assert(litPixels>100);
+    };
+    for(auto* enemy:{&hamster,&hun}) {
+        enemy->placeWorldSprite(0.f);
+        verifyLight(world_regions::Id::SunnyPeak,[&](const sf::Shader* shader) { enemy->draw(&field,0.f,shader); },
+                    enemy->worldSpriteBounds());
+    }
+    const auto npcBounds=townNpcRenderer().worldSprite(100,350,350,0.f,town_motion::Down).getGlobalBounds();
+    verifyLight(world_regions::Id::Clubhouse,[&](const sf::Shader* shader) {
+        townNpcRenderer().draw(field,100,350,350,gameFont(),"Boss",0.f,town_motion::Down,shader);
+    },npcBounds);
+    for(bool lighting:{false,true}) {
+        field.clear();
+        clubhouseRenderer().draw(field,avatar.position.region,g_left_x,g_top_y);
+        const auto* shader=lighting ? clubhouseRenderer().prepareActorLight(avatar.position.region,g_left_x,g_top_y,0.f) : nullptr;
+        for(auto* actor:{&hamster,&avatar,&hun}) actor->drawWorldShadow(field,0.f);
+        for(auto* actor:{&hamster,&avatar,&hun}) actor->draw(&field,0.f,shader);
+        field.display();
+        assert(field.getTexture().copyToImage().saveToFile(lighting ? "build/tests/actor-light-after.png" : "build/tests/actor-light-before.png"));
+    }
     fieldFrame(0.f,"build/tests/field-visual-105.png");
     assert(hamster.get_sprite().getScale()==sf::Vector2f(1.5f,1.5f));
     const auto standing=avatar.worldSpriteBounds();

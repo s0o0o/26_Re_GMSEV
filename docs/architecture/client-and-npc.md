@@ -118,3 +118,7 @@ client_main의 왼쪽 위 디버그 좌표 문자열 생성·draw만 제거했�
 ## 몬스터 대기 포즈 #121
 
 햇살봉의 HAM과 HUN은 각자의 원본 프레임을 발 위치 기준으로 배치한다. `world_character::monsterIdleCompression`은 마지막 실제 이동 후 시간을 받고 조금씩 다른 위상과 속도로 0~3 또는 0~2픽셀의 세로 변화를 계산한다. `OBJECT::monsterSprite`가 같은 포즈를 몸체, 투영 그림자, 물 반사 및 머리 위 피격 기준에 제공한다. [대기 동작 명세](../specs/monster-idle-breathing.md)
+
+## 월드 캐릭터 조명 #122
+
+[캐릭터 조명 명세](../specs/world-actor-lighting.md). `ClubhouseRenderer::prepareActorLight`는 배경 합성 뒤 동일 셰이더를 캐릭터 모드로 설정한다. 햇살봉 캐릭터 본체의 색에는 바닥 조명의 52%를 섞고, 클럽하우스는 이동하는 구름 없이 일정한 실내 색을 곱한다. `OBJECT::draw`와 `TownNpcRenderer::draw`가 스프라이트에만 셰이더를 전달한다. 픽셀 알파, 이름표, 체력 UI, 기존 그림자와 물 반사는 각자의 합성 규칙을 따른다.

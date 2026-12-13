@@ -45,10 +45,10 @@ public:
         sprite.setPosition(tileX+25.f,tileY+46.f);
         return sprite;
     }
-    void draw(sf::RenderTarget& target,int type,float tileX,float tileY,const sf::Font& font,const std::string& name,float seconds=0,town_motion::Facing facing=town_motion::Down) const {
+    void draw(sf::RenderTarget& target,int type,float tileX,float tileY,const sf::Font& font,const std::string& name,float seconds=0,town_motion::Facing facing=town_motion::Down,const sf::Shader* light=nullptr) const {
         if(!town_npcs::isResident(type)) return;
         const auto sprite=worldSprite(type,tileX,tileY,seconds,facing);
-        target.draw(sprite);
+        target.draw(sprite,light);
         PixelText text(name,font,18); text.setFillColor({72,46,37});
         text.setOutlineColor({255,248,228}); text.setOutlineThickness(2);
         centerText(text,npcNameArea(sprite.getGlobalBounds())); target.draw(text);
