@@ -50,7 +50,7 @@ int main() {
     ULONG_PTR key = 0;
     OVERLAPPED* over = nullptr;
     assert(GetQueuedCompletionStatus(port,&bytes,&key,&over,2000));
-    assert(over != &session._recvOver._over && bytes == sizeof(input) && key == 123);
+    assert(over && !session.fragment && bytes == sizeof(input) && key == 123);
     auto receiveOperation=reinterpret_cast<OVER_EXP*>(over);
     assert(receiveOperation->owner == owned && receiveOperation->_compType == OP_RECV);
     session.recvPending=false;

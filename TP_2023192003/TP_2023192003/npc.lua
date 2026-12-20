@@ -1,3 +1,5 @@
+-- The greeting only needs movement events on this tile. Roaming still wakes on sight.
+notify_on_contact_only = true
 -- Per-NPC policy. C++ owns collision, pathfinding, timers and network authority.
 local myid = nil
 local greeted = {}

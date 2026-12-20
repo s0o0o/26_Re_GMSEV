@@ -5,7 +5,7 @@ bool GAMESESSION::registerRecv() {
     std::lock_guard<std::mutex> lock(transportMutex);
     if (transportFailed || disconnectStarted) return false;
     auto owner=weak_from_this().lock();
-    if(!owner || _prevRemainData < 0 || _prevRemainData >= BUF_SIZE) {
+    if(!owner || _prevRemainData < 0 || _prevRemainData >= BUF_SIZE || (_prevRemainData && !fragment)) {
         transportFailed=true; return false;
     }
     if(recvPending.exchange(true)) return false;
@@ -13,7 +13,7 @@ bool GAMESESSION::registerRecv() {
     operation->owner=std::move(owner);
     operation->_wasBuf.len=BUF_SIZE-_prevRemainData;
     operation->_wasBuf.buf=operation->_sendBuf+_prevRemainData;
-    std::memcpy(operation->_sendBuf,_recvOver._sendBuf,_prevRemainData);
+    if(_prevRemainData) std::memcpy(operation->_sendBuf,fragment.get(),_prevRemainData);
     DWORD recv_flag=0;
     const int result=WSARecv(_socket,&operation->_wasBuf,1,0,&recv_flag,&operation->_over,0);
 	if (result != SOCKET_ERROR) return true;

@@ -12,7 +12,7 @@ Journal은 연결마다 독립적이다. 양수·올바른 action만 받고, 동
 
 ## 전환과 잠금
 
-IOCP가 해당 연결의 completionMutex를 보유하고 processPacket/transitionRegion이 WorldStateLock을 잡는다. 목적지 검증 후 이전 시야의 LEAVE를 본인에게도 명시적으로 보낸다. detachWorldPresence가 이전 섹터·본인/관찰자 시야·추격 generation을 정리한다. Position 변경·섹터 등록 후 본인 MOVE → map → 새 관찰자/대상 ENTER → near 목록 순서로 보낸다. native는 새 map/ENTER보다 먼저 받은 본인 MOVE의 지역 변경 시 이전 플레이어/맵/전투 캐시도 버린다.
+IOCP가 해당 연결의 completionMutex를 보유하고 processPacket/transitionRegion이 WorldStateLock을 잡는다. 목적지 검증 후 이전 시야의 LEAVE를 본인에게도 명시적으로 보낸다. [detachPlayer](mass-ai.md)가 이전 섹터·본인/관찰자 시야·추격 generation을 정리한다. Position 변경·섹터 등록 후 본인 MOVE → map → 새 관찰자/대상 ENTER → near 목록 순서로 보낸다. native는 새 map/ENTER보다 먼저 받은 본인 MOVE의 지역 변경 시 이전 플레이어/맵/전투 캐시도 버린다.
 
 DB 저장은 이 함수에서 하지 않는다. 기존 로그인/종료 저장과 지역↔legacy DB codec 경계를 유지한다. 새 DB 열/계정을 만들지 않았다.
 

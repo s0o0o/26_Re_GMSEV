@@ -425,7 +425,12 @@ void runSectorIndex(const sockaddr_in& address,std::vector<std::thread>& workers
     assert(script); revived->monster.script=std::move(script.state);
     { WorldStateLock lock;
       clients.set(MAX_USER,revived); assert(worldSectors.put(MAX_USER,revived->object.location()));
+      respawns.push_back({1,MAX_USER,revived->monster.generation.load()+1});
       serviceRespawns();
+      assert(respawns.empty() && revived->monster._isDie);
+      respawns.push_back({1,MAX_USER,revived->monster.generation.load()});
+      serviceRespawns();
+      assert(respawns.empty());
       assert(!revived->monster._isDie && revived->object._hp==5 && worldSectors.memberships(MAX_USER)==1);
       assert(worldSectors.nearby(revived->object.location(),0).count(MAX_USER));
       assert(!worldSectors.nearby({world_regions::Id::Clubhouse,21,16},0).count(MAX_USER));
@@ -689,7 +694,9 @@ void runChunks(const sockaddr_in& address,std::vector<std::thread>& workers,std:
     auto subject=peer.accepted.owner.lock(); assert(subject);
     { WorldStateLock lock;
       target->object.position={Id::SunnyPeak,31,9}; target->updateSector(0,0);
-      assert(!target->monster._isActive); }
+      assert(!target->monster._isActive);
+      target->monster.script.reset();
+      npcSource="function set_uid(id) end; function choose_direction() return 0 end; function event_player_move(p,c) end"; }
     std::uint32_t token=0;
     auto step=[&](int direction,Position expected,int pickup=0,int expectedHp=0,int expectedSeeds=0) {
         cs_packet_move packet{sizeof(packet),C2S_P_MOVE,static_cast<std::uint8_t>(direction),++token};
@@ -717,15 +724,15 @@ void runChunks(const sockaddr_in& address,std::vector<std::thread>& workers,std:
     };
     for(int x=16;x<=48;++x) {
         step(3,{Id::SunnyPeak,x,9});
-        if(x==24) { WorldStateLock lock; assert(target->monster._isActive); }
+        if(x==24) { WorldStateLock lock; assert(target->monster._isActive && target->monster.script && !target->monster.scriptDisabled); }
     }
-    { WorldStateLock lock; assert(!target->monster._isActive); }
+    { WorldStateLock lock; assert(!target->monster._isActive && !target->monster.script); }
     for(int y=10;y<=32;++y) step(1,{Id::SunnyPeak,48,y});
     for(int x=49;x<=85;++x) step(3,{Id::SunnyPeak,x,32}); // Real bridge crossing, not a fixture teleport.
     { WorldStateLock lock; subject->object.position={Id::SunnyPeak,79,30}; subject->updateSector(0,0); }
     step(3,{Id::SunnyPeak,79,30}); // Water blocks actual movement.
-    { WorldStateLock lock; subject->object.position={Id::SunnyPeak,254,254}; subject->updateSector(0,0); }
-    step(3,{Id::SunnyPeak,254,254}); // Boundary cliff; camera/map must remain clamped.
+    { WorldStateLock lock; subject->object.position={Id::SunnyPeak,1998,1998}; subject->updateSector(0,0); }
+    step(3,{Id::SunnyPeak,1998,1998}); // Boundary cliff; camera/map must remain clamped.
     for(int kind : {4,5,6}) {
         Position pickup{};
         for(int y=42;y<72 && !world_regions::valid(pickup);++y) for(int x=104;x<145;++x) {
@@ -824,6 +831,11 @@ void runRegions(const sockaddr_in& address,std::vector<std::thread>& workers,std
     auto subject=peer.accepted.owner.lock(); assert(subject);
     { WorldStateLock lock; auto L=target->monster.script.get();
       assert(subject->getNearBySessions().count(target->object._id));
+      const auto old=subject->object.position;
+      subject->object.position={world_regions::Id::SunnyPeak,45,35}; subject->updateSector(0,0);
+      trySleepMonster(target,subject->object._id);
+      assert(target->monster._isActive && target->monster.script.get()==L);
+      subject->object.position=old; subject->updateSector(0,0);
       lua_getglobal(L,"API_SendMessage"); lua_pushinteger(L,MAX_USER); lua_pushinteger(L,peer.accepted.id); lua_pushliteral(L,"LOCAL");
       assert(lua_pcall(L,3,0,0)==LUA_OK && lua_gettop(L)==0); }
     bool localMessage=false;
@@ -857,6 +869,7 @@ void runRegions(const sockaddr_in& address,std::vector<std::thread>& workers,std
     { WorldStateLock lock;
       assert(subject->object.location().region==world_regions::Id::Clubhouse);
       assert(!subject->_viewList.count(target->object._id) && !watcher.accepted.owner.lock()->_viewList.count(subject->object._id));
+      assert(target->monster._isActive && target->monster.script); // Second observer still nearby.
       assert(target->monster.generation>oldGeneration && !target->monster._isMonsterChase && target->monster.chaseTarget==-1);
       assert(!target->_viewList.count(subject->object._id));
       assert(!subject->getNearBySessions().count(watcher.accepted.id)); }
@@ -937,12 +950,17 @@ void runLuaAI(const sockaddr_in& address,std::vector<std::thread>& workers,std::
       assert(lua_gettop(L)==0 && target->monster.scriptError.find("budget")!=std::string::npos); }
     movePair(peer,555); // Lua failure has not stranded the world lock/worker.
     closePeer(peer);
-    auto sleeping=tick(EV_RANDOM_MOVE); assert(!sleeping.active && !sleeping.chasing);
+    // Last disconnect now retires the VM immediately, before the queued random step.
+    { WorldStateLock lock;
+      assert(!target->monster._isActive && !target->monster._isMonsterChase && !target->monster.script); }
     { WorldStateLock lock;
       const int idx=get_timer_queue_index(MAX_USER);
+      // The existing pending roam also belongs to the retired generation.
+      assert(dispatchDueTimer(idx,Clock::now()+std::chrono::seconds(2)));
+      assert(timerQueues[idx].empty());
       target->monster._isActive=true; // Isolate generation rejection from the inactive check.
       { std::lock_guard<std::mutex> timers(timerLocks[idx]);
-        timerQueues[idx].push(TIMER_EVENT{MAX_USER,Clock::now(),EV_RANDOM_MOVE,0,sleeping.generation-1}); }
+        timerQueues[idx].push(TIMER_EVENT{MAX_USER,Clock::now(),EV_RANDOM_MOVE,0,target->monster.generation.load()-1}); }
       assert(dispatchDueTimer(idx,Clock::now()));
       assert(timerQueues[idx].empty()); target->monster._isActive=false; }
     const auto deadline=Clock::now()+std::chrono::seconds(3);

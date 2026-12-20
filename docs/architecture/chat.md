@@ -6,7 +6,7 @@
 
 현재 #65 v6 C2S_P_CHAT/S2C_P_CHAT은 message[120]/총126bytes다. `shared/chat_rules.hpp`는 NUL 종료·1~119 UTF-8 bytes·정규 Unicode scalar/제어문자/공백-only를 검사한다. 멀티바이트를 잘라 넣지 않는다. 이전v5 로그인은거부하며서버·일반클라·스트레스도구를같이업데이트해야한다. 이름/외형/DB 필드 계약은 바꾸지 않는다.
 
-서버 `processPacket`은 ingame/현 연결 검사 뒤 WorldStateLock 아래 decode→연결별 nextChatAt의500ms 검사→clients.snapshot의 같은 region/ingame/플레이어에게 sendChatPacket 순서다. 패킷 p.id는 신뢰하지 않고 실제 sessionId를 사용한다. 같은 지역 전체이며 시야/거리 제한 채널은 아니다. 유효성 실패는 rate 시간을 소비하지 않는다. rate 필드는 GAMESESSION 수명과 함께 사라진다. 추가 DB 호출/잠금은 없다. 서버 Lua API의 NPC 대화 경로는 별도이며 변경하지 않는다.
+서버 `processPacket`은 ingame/현 연결 검사 뒤 WorldStateLock 아래 decode→연결별 nextChatAt의500ms 검사→clients.playerSnapshot의 같은 region/ingame/플레이어에게 sendChatPacket 순서다. 패킷 p.id는 신뢰하지 않고 실제 sessionId를 사용한다. 같은 지역 전체이며 시야/거리 제한 채널은 아니다. 유효성 실패는 rate 시간을 소비하지 않는다. rate 필드는 GAMESESSION 수명과 함께 사라진다. 추가 DB 호출/잠금은 없다. 서버 Lua API의 NPC 대화 경로는 별도이며 변경하지 않는다.
 
 ## 클라이언트
 

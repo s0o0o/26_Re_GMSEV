@@ -41,11 +41,11 @@ int main() {
         click(FieldMapPanel::closeButton,false);assert(fieldMapPanel().visible());
         click(FieldMapPanel::closeButton);assert(!fieldMapPanel().visible());
     }
-    for(const auto p:{world_regions::Position{world_regions::Id::SunnyPeak,0,0},{world_regions::Id::SunnyPeak,255,255}}) {
+    for(const auto p:{world_regions::Position{world_regions::Id::SunnyPeak,0,0},{world_regions::Id::SunnyPeak,1999,1999}}) {
         const auto point=FieldMapPanel::mapPoint(p);assert(FieldMapPanel::mapArea.contains(point));
     }
     assert(FieldMapPanel::mapPoint({world_regions::Id::Clubhouse,10,10})==sf::Vector2f(-1,-1));
-    assert(FieldMapPanel::mapPoint({world_regions::Id::SunnyPeak,256,0})==sf::Vector2f(-1,-1));
+    assert(FieldMapPanel::mapPoint({world_regions::Id::SunnyPeak,2000,0})==sf::Vector2f(-1,-1));
     sf::RenderTexture entry;assert(entry.create(900,800));entry.clear();
     clubhouseRenderer().draw(entry,avatar.position.region,g_left_x,g_top_y);
     travelPanel.draw(entry,gameFont(),avatar.position.region,travelState);
@@ -84,6 +84,10 @@ int main() {
         }
         key(sf::Keyboard::Escape);
     }
+    key(sf::Keyboard::M);release();
+    sf::RenderTexture farMap; assert(farMap.create(900,800));farMap.clear();
+    fieldMapPanel().draw(farMap,gameFont(),{world_regions::Id::SunnyPeak,1700,1660},fieldDiscovery);
+    farMap.display();assert(farMap.getTexture().copyToImage().saveToFile((root/"build/tests/field-wide.png").string()));
     gameConnectionLost();assert(!fieldDiscovery.active() && !fieldDiscovery.count());
     // A new avatar on a new connection starts from zero, then records only its arrival.
     info.x=240;info.y=224;ProcessPacket(reinterpret_cast<char*>(&info));assert(fieldDiscovery.count()==1 && fieldDiscovery.visited(5));

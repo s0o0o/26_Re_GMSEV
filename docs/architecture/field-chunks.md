@@ -6,15 +6,15 @@
 
 ## 자료와 위치
 
-Clubhouse는 24×18 하나, SunnyPeak는 256×256이다. [field_terrain.hpp](../../shared/field_terrain.hpp)가 풀/흙길/물/절벽/다리를 결정하며 walkable도 같은 자료에서 나온다. 시작20×18은 동쪽 연결 통로 외 기존 충돌과 아트를 보존한다. 고정된 지형이므로 매 실행이나 캐시 퇴거로 바뀌지 않는다. 62,640개 통행 칸이 시작점과 연결되어 있는지 BFS로 검사한다.
+Clubhouse는 24×18 하나, SunnyPeak는 [#128 확장](mass-map.md)으로 2000×2000이다. [field_terrain.hpp](../../shared/field_terrain.hpp)가 풀/흙길/물/절벽/다리를 결정하며 walkable도 같은 자료에서 나온다. 시작20×18은 동쪽 연결 통로 외 기존 충돌과 아트를 보존한다. 고정된 지형이므로 매 실행이나 캐시 퇴거로 바뀌지 않는다. 3,977,920개 통행 칸이 시작점과 연결되어 있는지 BFS로 검사한다.
 
-지역 범위 계약이 달라져 공유 프로토콜을 v4로 올렸다. 패킷 배치는 v3과 같아도 옛 v3 클라를 로그인에서 거절한다. DB legacy X=32+localX, Y=localY는 유지한다. 실제 DB 열/계정/프로시저는 바꾸지 않았다. camera(Position)은 지역별 크기로 끝을 clamp한다. 옛 Y만 받는 cameraY(int)는 지역을 구분할 수 없어 과거 시작 화면 테스트 전용이다.
+과거 #54에서 지역 범위 계약이 달라져 공유 프로토콜을 v4로 올렸다. 패킷 배치는 v3과 같아도 옛 v3 클라를 로그인에서 거절한다. DB legacy X=32+localX, Y=localY는 유지한다. 실제 DB 열/계정/프로시저는 바꾸지 않았다. camera(Position)은 지역별 크기로 끝을 clamp한다. 옛 Y만 받는 cameraY(int)는 지역을 구분할 수 없어 과거 시작 화면 테스트 전용이다.
 
 ## 서버 조회와 상태
 
 [field_chunks.hpp](../../shared/field_chunks.hpp)는 16×16 불변 지형과 제한 LRU다. world_map.cpp의 캐시는 최대16청크이며 mapMutex로 보호한다. 클럽하우스는 기존 충돌 함수로 조회한다. 전체 월드 map_data 배열은 제거했다. 옛 int 조회 API는 위치를 decode하여 canonical Position API를 호출한다.
 
-[채집물 명세](../specs/field-pickups.md)의 씨앗·회복약·똥은 지형 LRU 밖의 256×256 종류 배열에 저장한다. 서버 시작 시 5×5 구역마다 해시로 통행 가능한 초지에 최대 한 개를 채우고 시작 구역의 씨앗 셋을 보존한다. 이동 중 `collectFieldPickup`이 `mapMutex` 아래 타일을 비워 같은 물건을 한 번만 소비한다. `restorePickups`는 우선순위 큐에서 기한이 지난 채집물만 복원한다. 잠금 순서는 world→map이다.
+[채집물 명세](../specs/field-pickups.md)의 씨앗·회복약·똥은 지형 LRU 밖의 2000×2000 종류 벡터에 저장한다. 서버 시작 시 5×5 구역마다 해시로 통행 가능한 초지에 최대 한 개를 채우고 시작 구역의 씨앗 셋을 보존한다. 이동 중 `collectFieldPickup`이 `mapMutex` 아래 타일을 비워 같은 물건을 한 번만 소비한다. `restorePickups`는 우선순위 큐에서 기한이 지난 채집물만 복원한다. 잠금 순서는 world→map이다.
 
 타일 4/5/6 값이 기존 지도 응답으로 전달되고, 소비 효과는 기존 스탯 응답을 사용한다. 소비와 재생성 때는 실제 카메라 사각형에 해당 칸이 들어오는 근처 플레이어의 지도를 갱신한다. 서버가 종류와 스탯을 결정하고 클라이언트는 수신한 타일 값에 대응하는 원본 도트를 그린다.
 

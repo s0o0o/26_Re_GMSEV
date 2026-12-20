@@ -76,3 +76,7 @@ IOCP가 잠금 경합·느린 DB·잘못된 세션 수명을 자동으로 해결
 ## #53 귀환 요청과 native 부분 송신
 
 귀환은 v3에서 추가했고 현재 공유 패킷은 옷장 계약 v6다. C2S_P_TELEPORT(12)는 action/requestId, S2C_P_TRAVEL_RESULT(20)는 판정 결과다. 외형 요청21/결과22/변경23과 로그인 외형 조회·오류 처리는 [옷장](wardrobe.md), 귀환은 [전환 흐름](travel.md), 지형은 [청크/범위 계약](field-chunks.md)을 참조한다. 이는 OS 송신 완료와 다른 앱 응답이다. native PacketOutbox의 부분 송신 재시도는 서버 IOCP의 부분 송신 오류 정책을 바꾸지 않는다.
+
+## #128 세션·지도 전송
+GAMESESSION의 수신 조각은 첫 불완전 패킷에서만 fragmentBuffer로 할당한다. registerRecv는 다음 OS 수신 작업에 앞부분을 복사한다. 몬스터는 수신 버퍼를 할당하지 않는다. SessionRegistry는 같은 mutex 아래 플레이어 슬롯과 나머지 객체를 분리한다. 채팅·외형·접속 정리는 playerSnapshot으로 플레이어 슬롯만 복사하고 상태와 연결을 다시 확인한다.
+sendMapInfo는 기존 4행 패킷마다 fillMapTiles에서 잠금을 한 번 잡고 공통 정적 충돌 함수와 동적 아이템 벡터를 조회한다. 이동 판정 캐시를 화면 전체 순회로 밀어내지 않는다. 송신 전에 지도 잠금을 해제한다. 패킷 크기와 v6 레이아웃은 유지한다. 구형 클라는 넓은 좌표를 거부하므로 함께 교체한다.

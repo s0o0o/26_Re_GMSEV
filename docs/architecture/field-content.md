@@ -32,5 +32,5 @@ F/행동버튼은같은조사패널의fresh key/press-release경로다. draw직�
 
 검사: field_investigation/field_interaction/field_journal과 주민 체험 의뢰/안내·Pashmina 및 의뢰 목록/추적/지도/필터 규칙은 현재 전체62회귀에 포함된다(#77). run-field-content는 생산client.cpp E/F/서버패킷/모달/세크기5장소렌더·프로필변환을 검사한다. PNG는 fixture 생산렌더러 출력이며 전체게임 수동OS/실제DB/성능 증거가 아니다. 실행결과는 명세/이슈에 기록한다.
 
-## #127 햇살봉 몬스터 (2026-12-20)
-shared/field_content.hpp의 spawnHomes는 출구 3곳, 탐험지 5곳 주변 각 2곳, 북서쪽 32×32 밖 16×16 구획별 풀밭 252곳을 순서대로 만든다. 좌표는 기존 전역 형식으로 저장하고 monsterInit과 reviveMonster에서 같은 ID의 지역 좌표로 변환한다. 기본 265마리이며 GMSEV_MONSTER_COUNT를 낮추면 앞에서부터 제한한다. 3으로 지정한 테스트는 출구만 사용한다. [검증](../specs/sunny-monster-spawns.md)
+## #128 햇살봉 몬스터
+[생성표](mass-spawn.md)와 [활성화·재생성](mass-ai.md)을 참조한다. #127의 265개 고정 지점은 대체되었다. 초기 3개 ID는 유지한다.

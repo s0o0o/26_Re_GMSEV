@@ -23,7 +23,7 @@ inline void processAppearanceRequest(GAMESESSION& session,const cs_packet_appear
             change.appearance=value;
             session.registerSend(&change);
             // Scan live observers: visibility can be asymmetric.
-            for(const auto& entry : clients.snapshot()) {
+            for(const auto& entry : clients.playerSnapshot()) {
                 auto other=entry.second;
                 if(entry.first<0 || entry.first>=MAX_USER || !other || other.get()==&session
                     || !currentWorldPlayer(entry.first,other->connectionId)

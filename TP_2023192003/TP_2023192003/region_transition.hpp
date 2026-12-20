@@ -12,7 +12,7 @@ inline bool transitionRegion(GAMESESSION& session,world_regions::Position target
     { std::lock_guard<std::mutex> view(session._vlL); oldView=session._viewList; }
     // Preserve explicit LEAVE for tools/clients that do not clear on own MOVE.
     for(int otherId : oldView) session.sendRemoveSessionPacket(otherId);
-    detachWorldPresence(session,[](int leavingId) { worldSectors.remove(leavingId); });
+    detachPlayer(session);
     session.object.position=target;
     worldSectors.put(id,target);
     // MOVE before new map/ENTER: native also discards the previous region's cache.

@@ -1,0 +1,436 @@
+{
+  "issue": 128,
+  "base": "ee749e2",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "python": "3.12.5",
+  "environment": "x64 MSVC /O2, isolated TCP loopback, DB stub, 1000 separated clients. Runs use different randomized spawns.",
+  "pilots_note": "1 tile right then left, 20 moves/client. Intermediate builds, not original 2025 code. Development builds or regression tests overlapped some runs.",
+  "pilots": {
+    "lazy Lua and death queue": {
+      "idle": {
+        "seconds": 3.01,
+        "cpu_cores": 0.0,
+        "end_rss_mib": 314.7
+      },
+      "login": {
+        "seconds": 1.765,
+        "cpu_cores": 1.142,
+        "end_rss_mib": 552.4
+      },
+      "movement": {
+        "seconds": 14.676,
+        "cpu_cores": 1.553,
+        "end_rss_mib": 568.9
+      },
+      "disconnect": {
+        "seconds": 2.043,
+        "cpu_cores": 1.109,
+        "end_rss_mib": 363.8
+      },
+      "post_disconnect": {
+        "seconds": 3.003,
+        "cpu_cores": 0.0,
+        "end_rss_mib": 345.5
+      },
+      "logins": 1000,
+      "unique_monster_enter": 12360,
+      "validated_moves": 20000,
+      "rounds": 20,
+      "rtt_ms": {
+        "50": 572.91,
+        "95": 1385.42,
+        "99": 1526.14,
+        "100": 1722.64
+      },
+      "monsters": 200000,
+      "ready_ms": 517,
+      "logical_cpus": 24,
+      "sampled_active_max": null
+    },
+    "player-only sector query": {
+      "idle": {
+        "seconds": 3.004,
+        "cpu_cores": 0.0,
+        "end_rss_mib": 314.8
+      },
+      "login": {
+        "seconds": 1.52,
+        "cpu_cores": 1.357,
+        "end_rss_mib": 552.0
+      },
+      "movement": {
+        "seconds": 11.222,
+        "cpu_cores": 1.844,
+        "end_rss_mib": 569.2
+      },
+      "disconnect": {
+        "seconds": 0.449,
+        "cpu_cores": 1.739,
+        "end_rss_mib": 345.0
+      },
+      "post_disconnect": {
+        "seconds": 3.004,
+        "cpu_cores": 0.0,
+        "end_rss_mib": 344.4
+      },
+      "logins": 1000,
+      "unique_monster_enter": 12269,
+      "validated_moves": 20000,
+      "rounds": 20,
+      "rtt_ms": {
+        "50": 461.85,
+        "95": 687.45,
+        "99": 707.45,
+        "100": 813.4
+      },
+      "monsters": 200000,
+      "ready_ms": 1017,
+      "logical_cpus": 24,
+      "sampled_active_max": null
+    },
+    "contact event filter": {
+      "idle": {
+        "seconds": 3.002,
+        "cpu_cores": 0.0,
+        "end_rss_mib": 314.7
+      },
+      "login": {
+        "seconds": 1.516,
+        "cpu_cores": 1.227,
+        "end_rss_mib": 553.8
+      },
+      "movement": {
+        "seconds": 10.009,
+        "cpu_cores": 1.232,
+        "end_rss_mib": 559.6
+      },
+      "disconnect": {
+        "seconds": 0.357,
+        "cpu_cores": 1.227,
+        "end_rss_mib": 342.4
+      },
+      "post_disconnect": {
+        "seconds": 3.006,
+        "cpu_cores": 0.005,
+        "end_rss_mib": 342.4
+      },
+      "logins": 1000,
+      "unique_monster_enter": 12258,
+      "validated_moves": 20000,
+      "rounds": 20,
+      "rtt_ms": {
+        "50": 9.56,
+        "95": 54.8,
+        "99": 181.85,
+        "100": 958.89
+      },
+      "monsters": 200000,
+      "ready_ms": 826,
+      "logical_cpus": 24,
+      "sampled_active_max": null
+    },
+    "lazy fragments and batch map reads": {
+      "idle": {
+        "seconds": 3.012,
+        "cpu_cores": 0.0,
+        "end_rss_mib": 240.8
+      },
+      "login": {
+        "seconds": 1.262,
+        "cpu_cores": 1.09,
+        "end_rss_mib": 481.2
+      },
+      "movement": {
+        "seconds": 10.013,
+        "cpu_cores": 1.197,
+        "end_rss_mib": 487.7
+      },
+      "disconnect": {
+        "seconds": 0.425,
+        "cpu_cores": 1.104,
+        "end_rss_mib": 279.7
+      },
+      "post_disconnect": {
+        "seconds": 3.002,
+        "cpu_cores": 0.01,
+        "end_rss_mib": 268.5
+      },
+      "logins": 1000,
+      "unique_monster_enter": 12197,
+      "validated_moves": 20000,
+      "rounds": 20,
+      "rtt_ms": {
+        "50": 7.46,
+        "95": 35.61,
+        "99": 90.0,
+        "100": 579.75
+      },
+      "monsters": 200000,
+      "ready_ms": 714,
+      "logical_cpus": 24,
+      "active_samples_1s": [
+        0,
+        0,
+        0,
+        0,
+        9390,
+        10921,
+        10506,
+        10159,
+        9857,
+        9624,
+        9412,
+        9208,
+        9008,
+        8818,
+        8686,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "completion_errors": 0,
+      "sampled_active_max": 10921
+    }
+  },
+  "measurements": [
+    {
+      "idle": {
+        "seconds": 3.013,
+        "cpu_cores": 0.0,
+        "end_rss_mib": 240.8
+      },
+      "login": {
+        "seconds": 2.319,
+        "cpu_cores": 1.071,
+        "end_rss_mib": 477.8
+      },
+      "movement": {
+        "seconds": 59.99,
+        "cpu_cores": 1.154,
+        "end_rss_mib": 494.7
+      },
+      "disconnect": {
+        "seconds": 0.339,
+        "cpu_cores": 1.152,
+        "end_rss_mib": 283.8
+      },
+      "post_disconnect": {
+        "seconds": 3.005,
+        "cpu_cores": 0.0,
+        "end_rss_mib": 283.8
+      },
+      "logins": 1000,
+      "unique_monster_enter": 17704,
+      "validated_moves": 120000,
+      "rounds": 120,
+      "rtt_ms": {
+        "50": 7.13,
+        "95": 59.33,
+        "99": 118.14,
+        "100": 2036.05
+      },
+      "route": "horizontal +/-4, 2 requests/s target",
+      "monsters": 200000,
+      "ready_ms": 422,
+      "logical_cpus": 24,
+      "active_samples_1s": [
+        0,
+        0,
+        0,
+        0,
+        6027,
+        9793,
+        11106,
+        10905,
+        10442,
+        10119,
+        10439,
+        10443,
+        9960,
+        9408,
+        9190,
+        9548,
+        8747,
+        8545,
+        8893,
+        9294,
+        8383,
+        7997,
+        7890,
+        8591,
+        7499,
+        7336,
+        7614,
+        8485,
+        7272,
+        6852,
+        6893,
+        7786,
+        6602,
+        6298,
+        6557,
+        7770,
+        6255,
+        5822,
+        5960,
+        7290,
+        5728,
+        5432,
+        5708,
+        7204,
+        5462,
+        5061,
+        5211,
+        6838,
+        4968,
+        4735,
+        5050,
+        6736,
+        4786,
+        4429,
+        4606,
+        6288,
+        4369,
+        4166,
+        4451,
+        6029,
+        4172,
+        3890,
+        4125,
+        5614,
+        3859,
+        8,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "completion_errors": 0,
+      "sampled_active_max": 11106
+    },
+    {
+      "idle": {
+        "seconds": 3.008,
+        "cpu_cores": 0.031,
+        "end_rss_mib": 240.8
+      },
+      "login": {
+        "seconds": 1.826,
+        "cpu_cores": 1.207,
+        "end_rss_mib": 480.2
+      },
+      "movement": {
+        "seconds": 60.002,
+        "cpu_cores": 1.049,
+        "end_rss_mib": 490.3
+      },
+      "disconnect": {
+        "seconds": 0.376,
+        "cpu_cores": 1.08,
+        "end_rss_mib": 283.1
+      },
+      "post_disconnect": {
+        "seconds": 3.003,
+        "cpu_cores": 0.021,
+        "end_rss_mib": 283.1
+      },
+      "logins": 1000,
+      "unique_monster_enter": 17777,
+      "validated_moves": 120000,
+      "rounds": 120,
+      "rtt_ms": {
+        "50": 5.92,
+        "95": 56.31,
+        "99": 116.07,
+        "100": 1415.71
+      },
+      "route": "horizontal +/-4, 2 requests/s target",
+      "monsters": 200000,
+      "ready_ms": 393,
+      "logical_cpus": 24,
+      "active_samples_1s": [
+        0,
+        0,
+        0,
+        0,
+        7404,
+        11218,
+        11122,
+        10759,
+        10329,
+        10387,
+        10510,
+        10280,
+        9650,
+        9276,
+        9347,
+        9259,
+        8615,
+        8703,
+        9125,
+        8929,
+        8162,
+        7979,
+        8089,
+        8018,
+        7320,
+        7475,
+        7990,
+        7699,
+        6914,
+        6720,
+        7098,
+        6976,
+        6264,
+        6367,
+        6901,
+        6667,
+        5916,
+        5778,
+        6301,
+        6132,
+        5413,
+        5478,
+        6091,
+        5816,
+        5155,
+        5037,
+        5668,
+        5325,
+        4727,
+        4834,
+        5565,
+        5054,
+        4505,
+        4439,
+        5157,
+        4635,
+        4160,
+        4301,
+        5132,
+        4485,
+        4019,
+        3930,
+        4819,
+        4137,
+        3661,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "completion_errors": 0,
+      "sampled_active_max": 11218
+    }
+  ]
+}

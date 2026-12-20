@@ -66,7 +66,7 @@ int main() {
         broken.reset(); assert(weak.expired());
         GAMESESSION unownedSend;
         unownedSend.registerSend(&packet); assert(unownedSend.transportFailed);
-        for(int invalid : {-1,static_cast<int>(BUF_SIZE)}) {
+        for(int invalid : {-1,1,static_cast<int>(BUF_SIZE)}) {
             auto invalidBuffer=std::make_shared<GAMESESSION>();
             invalidBuffer->_prevRemainData=invalid;
             assert(!invalidBuffer->registerRecv() && !invalidBuffer->recvPending && invalidBuffer->transportFailed);
@@ -82,12 +82,12 @@ int main() {
             assert(!session->registerRecv() && !session->transportFailed); // No second outstanding receive.
             assert(send(peer,input+i,1,0) == 1);
             auto c=take(); assert(c.success && c.bytes == 1);
-            assert(c.operation->owner == session && c.operation.get() != &session->_recvOver);
+            assert(c.operation->owner == session && c.operation->_sendBuf != session->fragment.get());
             assert(classifySessionCompletion(*c.operation,c.key,c.success,c.bytes) == SessionCompletion::Process);
             session->recvPending=false;
             session->_prevRemainData=i+1;
             assert(std::memcmp(c.operation->_sendBuf,input,i+1) == 0);
-            std::memcpy(session->_recvOver._sendBuf,c.operation->_sendBuf,i+1);
+            std::memcpy(session->fragmentBuffer(),c.operation->_sendBuf,i+1);
         }
         session->_prevRemainData=0;
         session->closeTransport(); clients.set(7,nullptr); closesocket(peer);
@@ -99,13 +99,13 @@ int main() {
         sc_packet_avatar_login_ok packet{}; packet.size=sizeof(packet); packet.type=S2C_P_AVATAR_LOGIN_OK;
         old->registerSend(&packet); assert(!old->transportFailed);
         auto replacement=std::make_shared<GAMESESSION>(); replacement->object._id=7;
-        replacement->_recvOver._sendBuf[0]=42; clients.set(7,replacement);
+        replacement->fragmentBuffer()[0]=42; clients.set(7,replacement);
         old.reset(); assert(!weak.expired());
         auto c=take(); assert(c.operation->_compType == OP_SEND && c.operation->owner->connectionId == oldConnection);
         assert(c.success && c.bytes == sizeof(packet));
         c.operation->owner->closeTransport();
         assert(classifySessionCompletion(*c.operation,c.key,c.success,c.bytes) == SessionCompletion::Ignore);
-        assert(!replacement->disconnectStarted && replacement->_recvOver._sendBuf[0] == 42);
+        assert(!replacement->disconnectStarted && replacement->fragmentBuffer()[0] == 42);
         c.operation.reset(); assert(weak.expired());
         clients.set(7,nullptr); closesocket(peer);
     }
@@ -118,7 +118,7 @@ int main() {
         assert(PostQueuedCompletionStatus(port,1,7,&login->_over));
         old->closeTransport();
         auto replacement=std::make_shared<GAMESESSION>(); replacement->object._id=7; replacement->_state=ST_ALLOC;
-        replacement->_prevRemainData=3; replacement->_recvOver._sendBuf[0]=99;
+        replacement->_prevRemainData=3; replacement->fragmentBuffer()[0]=99;
         clients.set(7,replacement); old.reset(); assert(!weak.expired());
         int receives=0,logins=0;
         for(int i=0;i<2;++i) {
@@ -133,7 +133,7 @@ int main() {
         }
         assert(receives == 1 && logins == 1 && weak.expired());
         assert(!replacement->disconnectStarted && !replacement->transportFailed && !replacement->recvPending);
-        assert(replacement->_state == ST_ALLOC && replacement->_prevRemainData == 3 && replacement->_recvOver._sendBuf[0] == 99);
+        assert(replacement->_state == ST_ALLOC && replacement->_prevRemainData == 3 && replacement->fragmentBuffer()[0] == 99);
         OVER_EXP fake; fake.owner=replacement; fake._compType=OP_SEND;
         assert(classifySessionCompletion(fake,8,false,0) == SessionCompletion::Ignore); // Wrong key cannot close owner.
         assert(classifySessionCompletion(fake,7,false,0) == SessionCompletion::Disconnect);

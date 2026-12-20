@@ -171,15 +171,7 @@ void GAMESESSION::sendMapInfo(int player_id,world_regions::Position position) {
 		p.top_y = static_cast<std::int16_t>(top_y + chunk_y);
         p.region=static_cast<std::uint8_t>(position.region);
 
-		for (int j = 0; j < MAP_ROW_CHUNK; ++j) {
-			for (int i = 0; i < SCREEN_WIDTH; ++i) {
-				int real_x = left_x + i;
-				int real_y = top_y + chunk_y + j;
-
-                p.tiles[j][i]=static_cast<std::uint8_t>(mapTileAt({position.region,real_x,real_y}));
-			}
-		}
-
+		fillMapTiles(p);
 		p.size = sizeof(sc_packet_mapInfo);
 		// registerSend copies the packet before returning.
 		registerSend(&p);

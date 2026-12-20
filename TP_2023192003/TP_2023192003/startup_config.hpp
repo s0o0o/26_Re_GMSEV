@@ -2,8 +2,8 @@
 #include <cstdlib>
 
 namespace startup_config {
-constexpr int defaultMonsters = 2000;
 constexpr int maxMonsters = 200000;
+constexpr int defaultMonsters = maxMonsters;
 inline bool monsterCount(const char* text, int& output) {
     if (!text) { output = defaultMonsters; return true; }
     if (!*text) return false;

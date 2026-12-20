@@ -7,6 +7,7 @@
 #include <vector>
 
 field_chunks::Stats mapCacheStats();
+void fillMapTiles(sc_packet_mapInfo& packet);
 
 bool playerCanMove(int x, int y) noexcept;
 int mapTileAt(int x,int y);

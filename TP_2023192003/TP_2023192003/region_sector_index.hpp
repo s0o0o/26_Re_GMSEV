@@ -54,7 +54,7 @@ public:
         if(entry==membership_.end()) return false;
         eraseFromBucket(id,entry->second); membership_.erase(entry); return true;
     }
-    std::unordered_set<int> nearby(world_regions::Position p,int range) const {
+    std::unordered_set<int> nearby(world_regions::Position p,int range,int idLimit=-1) const {
         std::unordered_set<int> result;
         if(!world_regions::valid(p) || range<0) return result;
         const auto d=world_regions::describe(p.region);
@@ -64,7 +64,8 @@ public:
         std::lock_guard<std::mutex> guard(mutex_);
         for(int x=minX;x<=maxX;++x) for(int y=minY;y<=maxY;++y) {
             const auto bucket=buckets_.find({p.region,x,y});
-            if(bucket!=buckets_.end()) result.insert(bucket->second.begin(),bucket->second.end());
+            if(bucket==buckets_.end()) continue;
+            for(int id:bucket->second) if(idLimit<0 || id<idLimit) result.insert(id);
         }
         return result; // Candidates only; caller checks current identity/state and exact distance.
     }

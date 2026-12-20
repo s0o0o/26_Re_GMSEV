@@ -2,13 +2,14 @@
 #include "field_content.hpp"
 #include "field_landmarks.hpp"
 #include <cstdint>
+#include <vector>
 
 namespace field_pickups {
 enum class Kind : std::uint8_t { None=0, Seed=4, Droppings=5, Potion=6 };
 
 constexpr int width=world_regions::fieldWidth;
 constexpr int height=world_regions::fieldHeight;
-using Layout=std::array<Kind,width*height>;
+using Layout=std::vector<Kind>;
 
 constexpr std::size_t index(int x,int y) { return y*width+x; }
 
@@ -21,7 +22,7 @@ constexpr std::uint32_t mix(std::uint32_t value) {
 }
 
 inline Layout makeLayout() {
-    Layout items{};
+    Layout items(width*height);
     for(auto point : field_content::seeds) {
         const auto seed=field_content::position(point);
         items[index(seed.x,seed.y)]=Kind::Seed;

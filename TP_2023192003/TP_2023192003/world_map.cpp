@@ -6,7 +6,7 @@ namespace {
 std::mutex mapMutex;
 field_chunks::Cache terrain;
 using field_pickups::Kind;
-field_pickups::Layout pickups{};
+field_pickups::Layout pickups(field_pickups::width*field_pickups::height);
 struct Respawn {
     respawn_policy::Tick at;
     world_regions::Position position;
@@ -36,6 +36,20 @@ int mapTileAt(world_regions::Position p) {
     if(!walkableLocked(p)) return 3;
     return p.region==world_regions::Id::SunnyPeak
         ? static_cast<int>(pickups[field_pickups::index(p.x,p.y)]) : 0;
+}
+// One lock per four-row packet. Compute static collision directly for linear scans
+// rather than evicting movement chunks for every distant observer.
+void fillMapTiles(sc_packet_mapInfo& packet) {
+    std::lock_guard<std::mutex> lock(mapMutex);
+    const auto region=static_cast<world_regions::Id>(packet.region);
+    for(int y=0;y<4;++y) for(int x=0;x<SCREEN_WIDTH;++x) {
+        const world_regions::Position p{region,packet.left_x+x,packet.top_y+y};
+        auto& tile=packet.tiles[y][x];
+        if(!world_regions::valid(p)) tile=8;
+        else if(!world_layout::walkable(p)) tile=3;
+        else tile=region==world_regions::Id::SunnyPeak ?
+            static_cast<std::uint8_t>(pickups[field_pickups::index(p.x,p.y)]) : 0;
+    }
 }
 int mapTileAt(int x,int y) { return mapTileAt(world_regions::decode(x,y)); }
 bool playerCanMove(world_regions::Position p) noexcept {

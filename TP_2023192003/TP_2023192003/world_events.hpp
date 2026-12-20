@@ -53,13 +53,14 @@ inline void cancelRegionChases(int playerId) {
 
 // Socket close and DB persistence stay in disconnect(); this only detaches world state.
 template<class RemoveSector>
-void detachWorldPresence(GAMESESSION& leaving,RemoveSector removeSector) {
+void detachWorldPresence(GAMESESSION& leaving,RemoveSector removeSector,
+                         const std::vector<SessionRegistry::Entry>& observers=clients.snapshot()) {
     WorldStateLock stateLock;
     const int id=leaving.object._id;
     removeSector(id);
     { std::lock_guard<std::mutex> lock(leaving._vlL); leaving._viewList.clear(); }
     // Scan observers, not just leaving's list: visibility can be asymmetric.
-    for(auto& entry : clients.snapshot()) {
+    for(const auto& entry : observers) {
         auto other=entry.second;
         if(!other || other.get() == &leaving) continue;
         if(entry.first >= MAX_USER) {

@@ -140,7 +140,7 @@ int main() {
         output.setView(view); output.clear({32,24,24}); output.draw(sf::Sprite(scene.getTexture())); output.display();
         assert(output.getTexture().copyToImage().saveToFile((root/("build/tests/field-"+std::to_string(size.x)+"x"+std::to_string(size.y)+".png")).string()));
     }
-    // Assemble one map from all 256 exact chunk views, including the last row and column.
+    // Northwestern detail inset only (256 chunks). Full world is covered by field_map_test.
     sf::RenderTexture overview;
     assert(overview.create(1024,1024));
     overview.clear();

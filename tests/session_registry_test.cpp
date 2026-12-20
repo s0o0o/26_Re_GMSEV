@@ -58,6 +58,9 @@ int main() {
     });
     allocateGate.release(8); for(auto& thread : threads) thread.join();
     assert(ids.size() == 256 && registry.allocatePlayer(nullptr) == -1);
+    registry.set(MAX_USER,std::make_shared<GAMESESSION>());
+    assert(registry.playerSnapshot().size()==256 && registry.snapshot().size()==257);
+    for(auto& entry : registry.playerSnapshot()) assert(entry.first<MAX_USER);
     assert(registry.allocatePlayer(allocated[0]) == -1);
     auto old=registry.get(0); const auto oldConnection=old->connectionId; old->_state=ST_FREE;
     auto replacement=std::make_shared<GAMESESSION>();

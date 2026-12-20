@@ -2,7 +2,7 @@
 #include "../TP_2023192003/TP_2023192003/monster_lifecycle.hpp"
 #include "../TP_2023192003/TP_2023192003/world_map.hpp"
 #include <cassert>
-#include <set>
+#include <vector>
 int main() {
     GameObjectState object;
     MonsterState monster;
@@ -24,12 +24,16 @@ int main() {
     markMonsterDead(monster,41000);
     assert(monster.respawnAt == deadline);
     assert(reviveMonster(object,monster,70000));
-    std::set<std::pair<int,int>> homes,cells;
+    assert(field_content::monsters.size()==200000);
+    std::vector<unsigned char> homes(2000*2000);
+    std::vector<int> cells(100*100);
     for(int i=0;i<static_cast<int>(field_content::monsters.size());++i) {
         const auto p=field_content::position(field_content::monsters[i]);
         assert(field_content::monsterCanStand(p));
-        assert(homes.emplace(p.x,p.y).second);
-        cells.emplace(p.x/16,p.y/16);
+        assert(p.region==world_regions::Id::SunnyPeak);
+        assert(!homes[p.y*2000+p.x]);
+        homes[p.y*2000+p.x]=1;
+        ++cells[(p.y/20)*100+p.x/20];
         if(i>=3) assert(field_terrain::at(p.x,p.y)==field_terrain::Tile::Grass);
         for(auto site:field_landmarks::all) assert(p.x!=site.x || p.y!=site.y);
         object._id=MAX_USER+i;
@@ -38,13 +42,18 @@ int main() {
         assert(reviveMonster(object,monster,110000));
         assert(object.position.region==p.region && object.position.x==p.x && object.position.y==p.y);
     }
-    for(int y=0;y<16;++y) for(int x=0;x<16;++x)
-        if(x>=2 || y>=2) assert(cells.count({x,y}));
+    for(auto count:cells) assert(count==20);
     for(auto site:field_landmarks::all) {
         int nearby=0;
-        for(auto [x,y]:homes) if(abs(x-site.x)<=5 && abs(y-site.y)<=5) ++nearby;
+        for(int y=site.y-5;y<=site.y+5;++y) for(int x=site.x-5;x<=site.x+5;++x)
+            nearby+=homes[y*2000+x];
         assert(nearby>=2);
     }
+    auto first=field_content::spawnHomes(123),second=field_content::spawnHomes(456);
+    int changed=0;
+    for(int i=0;i<200000;++i)
+        if(first[i].x!=second[i].x || first[i].y!=second[i].y) ++changed;
+    assert(changed>190000);
     initializeFieldMap();
     auto seed=field_content::seeds[0];
     assert(collectSeed(seed.x,seed.y,100));

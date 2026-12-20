@@ -25,7 +25,7 @@ int main() {
     for(auto p : {Position{Id::Invalid,0,0},{Id::Clubhouse,24,0},{Id::SunnyPeak,fieldWidth,0},{Id::SunnyPeak,0,-1}}) {
         assert(!encode(p,unchanged)); assert(unchanged.x==12 && unchanged.y==13);
     }
-    assert(!combatAllowed(10,10) && combatAllowed(42,10) && !combatAllowed(999,10));
+    assert(!combatAllowed(10,10) && combatAllowed(42,10) && combatAllowed(999,10) && !combatAllowed(fieldOrigin+fieldWidth,10));
     assert(world_layout::cameraX(Position{})==0 && world_layout::cameraY(Position{})==0);
     int x=10,y=14; assert(world_layout::portal(x,y) && decode(x,y).region==Id::SunnyPeak);
     y=12; assert(world_layout::portal(x,y) && decode(x,y).region==Id::Clubhouse);

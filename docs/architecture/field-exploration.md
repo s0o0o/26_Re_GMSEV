@@ -9,7 +9,7 @@
 - [field_terrain.hpp](../../shared/field_terrain.hpp): 기존 실제 지형·충돌. 이번3단계에서 변경하지 않았다.
 - [field_landmarks.hpp](../../shared/field_landmarks.hpp):5개 고정ID·지역내좌표·이름, 결정적 grass 장식. 서버 게임 상태나DB 테이블이 아니다.
 - [field_renderer.hpp](../../TP_2023192003_CLIENT/client_sample/field_renderer.hpp): 기존 atlas의꽃/잔디·구역색조·가시표식/그루터기. 장식은충돌을추가하지않는다. DrawStats chunks≤6/tiles≤288/details≤288/landmarks≤5,LRU12.
-- [field_map_panel.hpp](../../TP_2023192003_CLIENT/client_sample/field_map_panel.hpp): 실제지형을256×256 texture로첫사용1회생성하고현재위치/거점출구/동일5개표식과범례를표시. 월드전체텍스처를매프레임만드는것이아니다.
+- [field_map_panel.hpp](../../TP_2023192003_CLIENT/client_sample/field_map_panel.hpp): 북서부 256×256 상세 지도와 2000×2000 전체 지도를 [위치에 따라 전환](mass-map.md)하고 현재위치/거점출구/동일5개표식과범례를표시. 월드전체텍스처를매프레임만드는것이아니다.
 - [field_discovery.hpp](../../shared/field_discovery.hpp):접속활성+5비트방문상태. 현재위치가유효SunnyPeak/walkable/표식거리2이내일때만비트를추가한다. 방문은경제/보상/영속저장과무관하다.
 
 ## 처리 흐름

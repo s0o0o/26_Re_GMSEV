@@ -27,6 +27,9 @@
 #include "world_events.hpp"
 #include "session_completion.hpp"
 #include "npc_script.hpp"
+#include <fstream>
+#include <iterator>
+#include <deque>
 #include "town_resident_script.hpp"
 #include "region_sector_index.hpp"
 #include "../../shared/town_npcs.hpp"
@@ -138,7 +141,7 @@ std::unordered_set<int> GAMESESSION::getNearBySessions() {
     WorldStateLock lock;
     std::unordered_set<int> result;
     const auto location=object.location();
-    for(int id : worldSectors.nearby(location,VIEW_RANGE)) {
+    for(int id : worldSectors.nearby(location,VIEW_RANGE,object._id>=MAX_USER ? MAX_USER : -1)) {
         if(id==object._id) continue;
         auto other=clients.get(id);
         if(!other || other->_state!=ST_INGAME || other->disconnectStarted || other->transportFailed || other->monster._isDie) continue;
@@ -206,6 +209,15 @@ void disableNpcScript(GAMESESSION& npc,const char* event,const std::string& erro
     npc.monster.scriptDisabled=true; npc.monster.scriptError=error;
     std::cerr << "[AI] Lua disabled npc=" << npc.object._id << " event=" << event << " error=" << error << std::endl;
 }
+// WorldStateLock serializes activation and retirement of per-awake NPC VMs.
+static std::string npcSource;
+static bool notifyOnContactOnly=false;
+struct RespawnTicket { respawn_policy::Tick due; int id; std::uint64_t generation; };
+// Death deadlines are monotonic under WorldStateLock (constant respawn delay).
+static std::deque<RespawnTicket> respawns;
+#ifdef GMSEV_MASS_METRICS
+static int activeCount=0; // All transitions and sampling hold WorldStateLock.
+#endif
 int npcDirection(GAMESESSION& npc) {
     if(!npc.monster.scriptDisabled) {
         std::lock_guard<std::mutex> scriptGuard(npc.monster._ll);
@@ -231,16 +243,28 @@ void wakeUpMonster(int monId, int playerId) {
     std::lock_guard<std::recursive_mutex> lifeGuard(monster->monster.combatMutex);
     if (monster->monster._isDie || town_npcs::isResident(monster->monster._monType)) return;
 
-	OVER_EXP* exover = new OVER_EXP;
-	exover->_compType = OP_PLAYER_MOVE;
-    exover->generation=monster->monster.generation.load();
-	exover->_playerId = playerId;
-    auto player=clients.get(playerId);
-    if(!player || !currentWorldPlayer(playerId,player->connectionId) || !world_regions::same(monster->object.location(),player->object.location())) { delete exover; return; }
-    exover->playerConnectionId=player->connectionId;
+	auto player=clients.get(playerId);
+    if(!player || !currentWorldPlayer(playerId,player->connectionId) ||
+       !world_regions::same(monster->object.location(),player->object.location())) return;
+    if(!monster->monster.script && !monster->monster.scriptDisabled) {
+        auto loaded=npc_script::loadText(npcSource.c_str(),monId,{API_get_x,API_get_y,API_SendMessage});
+        if(!loaded) disableNpcScript(*monster,"wake",loaded.error);
+        else monster->monster.script=std::move(loaded.state);
+    }
 
-    if(!PostQueuedCompletionStatus(g_hiocp,1,monId,&exover->_over)) { delete exover; return; }
+    // Visibility wakes roaming. Only scripts requesting contact events may skip distant notifications.
+    if(!notifyOnContactOnly || world_regions::inRange(monster->object.location(),player->object.location(),0)) {
+        auto exover=new OVER_EXP;
+        exover->_compType=OP_PLAYER_MOVE;
+        exover->generation=monster->monster.generation.load();
+        exover->_playerId=playerId;
+        exover->playerConnectionId=player->connectionId;
+        if(!PostQueuedCompletionStatus(g_hiocp,1,monId,&exover->_over)) delete exover;
+    }
 	if (monster->monster._isActive.exchange(true) == false) {
+#ifdef GMSEV_MASS_METRICS
+        ++activeCount;
+#endif
 		int idx = get_timer_queue_index(monster->object._id);
 		if (idx < 0 || idx >= TIMER_THREAD_COUNT) {
 			cout << "[ERROR] 잘못된 타이머 큐 인덱스: " << idx << endl;
@@ -252,25 +276,31 @@ void wakeUpMonster(int monId, int playerId) {
 	}
 }
 
-void trySleepMonster(std::shared_ptr<GAMESESSION> monster) {
-    WorldStateLock stateLock;
-	auto _near = monster->getNearBySessions();
-
-
-	for (auto& c : _near) {
-		auto near_it = clients.get(c);
-		std::shared_ptr<GAMESESSION> user = near_it;
-        if(!user) continue;
-		if (!isPlayer(user->object._id)) continue;
-		if (user->_state != ST_INGAME) continue;
-
-		if (isCanSee(monster->object._id, user->object._id)) {
-			return; // 누군가에게라도 보이면 깨운 상태 유지
-		}
-	}
-	monster->monster._isActive = false;
-    monster->monster._isMonsterChase=false; monster->monster.chaseTarget=-1;
-    ++monster->monster.generation;
+void trySleepMonster(const std::shared_ptr<GAMESESSION>& monster,int departing=-1) {
+    WorldStateLock lock;
+    auto& state=monster->monster;
+    if(!state._isActive || state._isDie || town_npcs::isResident(state._monType)) return;
+    bool resume=false;
+    if(departing>=0 && state.chaseTarget==departing) {
+        ++state.generation;
+        state.chaseTarget=-1;
+        state._isMonsterChase=false;
+        resume=true;
+    }
+    for(int id:monster->getNearBySessions()) {
+        if(isPlayer(id) && id!=departing) {
+            if(resume) resumeNpcRoaming(*monster);
+            return;
+        }
+    }
+#ifdef GMSEV_MASS_METRICS
+    --activeCount;
+#endif
+    state._isActive=false;
+    state._isMonsterChase=false;
+    state.chaseTarget=-1;
+    state.script.reset();
+    ++state.generation;
 }
 
 void doMonsterRandomMoving(int monId) {
@@ -283,15 +313,7 @@ void doMonsterRandomMoving(int monId) {
 	if (monster->monster._isActive == false || monster->monster._isDie || town_npcs::isResident(monster->monster._monType)) return;
 	if (monster->monster._isMonsterChase) return;
 
-	unordered_set<int> old_vl;
-	{
-		auto nearby_ids = monster->getNearBySessions();
-		for (int id : nearby_ids) {
-			if (isMonster(id)) continue;
-			if (!isCanSee(monster->object._id, id)) continue;
-			old_vl.insert(id);
-		}
-	}
+    const auto old_vl=monster->getNearBySessions();
 	short x = monster->object.position.x;
 	short y = monster->object.position.y;
 	short old_x = x;
@@ -308,17 +330,7 @@ void doMonsterRandomMoving(int monId) {
 
 	monster->updateSector(old_x, old_y);
 
-	unordered_set<int> new_vl;	// 이동후 새 뷰리스트..
-
-	{
-		auto nearby_ids = monster->getNearBySessions(); // monster->x, monster->y는 이미 이동된 상태
-		for (int id : nearby_ids) {
-			if (isMonster(id)) continue;
-			if (!isCanSee(monster->object._id, id)) continue;
-			new_vl.insert(id);
-		}
-	}
-
+    const auto new_vl=monster->getNearBySessions();
 	for (auto pl : new_vl) {
 		auto it = clients.get(pl);
 		std::shared_ptr<GAMESESSION> vl_other = it;
@@ -355,7 +367,7 @@ void doMonsterRandomMoving(int monId) {
 
 	//monster->last_move_time = current_time;
 
-	trySleepMonster(monster);
+    if(new_vl.empty()) trySleepMonster(monster);
 }
 
 static town_resident_script::Policy townPolicy;
@@ -379,6 +391,21 @@ void initializeTownResidents() {
 
 bool monsterInit(int count)
 {
+    if(count>0) {
+        std::ifstream input("npc.lua");
+        npcSource.assign(std::istreambuf_iterator<char>(input),std::istreambuf_iterator<char>());
+        auto probe=npc_script::loadText(npcSource.c_str(),MAX_USER,{API_get_x,API_get_y,API_SendMessage});
+        if(!probe) {
+            std::cerr<<"[STARTUP] npc.lua failed: "<<probe.error<<std::endl;
+            return false;
+        }
+        auto L=probe.state.get();
+        lua_pushglobaltable(L);
+        lua_pushliteral(L,"notify_on_contact_only");
+        lua_rawget(L,-2);
+        notifyOnContactOnly=lua_isboolean(L,-1) && lua_toboolean(L,-1);
+        lua_pop(L,2);
+    }
 	cout << "monster initialize begin.\n";
 	const auto started = GetTickCount64();
     std::cout << "[STARTUP] Monsters=" << count << " (GMSEV_MONSTER_COUNT; max 200000)" << std::endl;
@@ -400,15 +427,8 @@ bool monsterInit(int count)
 
 		clients.set(i,newMonster);
 
-        auto loaded=npc_script::loadFile("npc.lua",i,{API_get_x,API_get_y,API_SendMessage});
-        if(!loaded) {
-            std::cerr << "[STARTUP] npc.lua failed monster=" << i << " error=" << loaded.error << std::endl;
-            return false;
-        }
-        newMonster->monster.script=std::move(loaded.state);
-		// 딱히 필요없지 않나..?
         worldSectors.put(i,newMonster->object.location());
-        if ((i-MAX_USER+1)%250 == 0 || i-MAX_USER+1 == count)
+        if ((i-MAX_USER+1)%10000 == 0 || i-MAX_USER+1 == count)
             std::cout << "[STARTUP] Monsters " << i-MAX_USER+1 << "/" << count << " elapsed_ms=" << GetTickCount64()-started << std::endl;
 	}
     std::cout << "[STARTUP] Monsters complete elapsed_ms=" << GetTickCount64()-started << std::endl;
@@ -419,9 +439,10 @@ bool monsterInit(int count)
 // timer 함수 =================================================================
 
 bool dispatchDueTimer(int timerIdx,std::chrono::steady_clock::time_point now) {
-    std::lock_guard<std::mutex> guard(timerLocks[timerIdx]);
+    std::unique_lock<std::mutex> guard(timerLocks[timerIdx]);
     if(timerQueues[timerIdx].empty() || timerQueues[timerIdx].top().wakeup_time > now) return false;
     const auto event=timerQueues[timerIdx].top(); timerQueues[timerIdx].pop();
+    guard.unlock(); // Never hold timer locks during registry lookups or IOCP posting.
     auto npc=clients.get(event.obj_id);
     if(!isMonster(event.obj_id) || !npc || !npc->monster._isActive ||
        !respawn_policy::accepts(event.generation,npc->monster.generation.load(),npc->monster._isDie.load()) || town_npcs::isResident(npc->monster._monType)) return true;
@@ -445,6 +466,23 @@ void doTimer(int timerIdx) {
         std::this_thread::sleep_for(10ms);
     }
 }
+// Production detach uses the old view plus nearby sectors, never the entire NPC registry.
+void detachPlayer(GAMESESSION& session) {
+    WorldStateLock lock;
+    auto candidates=session.getNearBySessions();
+    { std::lock_guard<std::mutex> guard(session._vlL);
+      candidates.insert(session._viewList.begin(),session._viewList.end()); }
+    const int id=session.object._id;
+    detachWorldPresence(session,[](int leavingId) { worldSectors.remove(leavingId); },clients.playerSnapshot());
+    for(int other:candidates) {
+        if(!isMonster(other)) continue;
+        auto npc=clients.get(other);
+        if(!npc) continue;
+        { std::lock_guard<std::mutex> view(npc->_vlL); npc->_viewList.erase(id); }
+        trySleepMonster(npc,id);
+    }
+}
+
 void disconnect(const std::shared_ptr<GAMESESSION>& session) {
     if(!session) return;
     std::lock_guard<std::recursive_mutex> completionGuard(session->completionMutex);
@@ -457,7 +495,7 @@ void disconnect(const std::shared_ptr<GAMESESSION>& session) {
 
     {
         WorldStateLock presenceGuard;
-        detachWorldPresence(*session,[](int id) { worldSectors.remove(id); });
+        detachPlayer(*session);
         session->closeTransport();
         persisted=session->object; persistedAccount=session->_userInputId;
         session->_state = ST_FREE;
@@ -632,7 +670,7 @@ void processPacket(const std::shared_ptr<GAMESESSION>& session, char* packetFrom
         }
         session->updateSector(static_cast<short>(before.x),static_cast<short>(before.y));
 		unordered_set<int> _near_vlist = session->getNearBySessions();
-		unordered_set<int> nearMonsterList = _near_vlist;
+		const auto& nearMonsterList = _near_vlist;
 
 		session->_vlL.lock();
 		unordered_set<int> _oldVl = session->_viewList;	// 지금 유저의. 이전 시야를 백업해둔다..
@@ -673,7 +711,7 @@ void processPacket(const std::shared_ptr<GAMESESSION>& session, char* packetFrom
 				if (isPlayer(pl))									// 상대가 플레이어라면
 					old_other->sendRemoveSessionPacket(sessionId);// 상대에서 나를 지워주자..
 				if (isMonster(pl))
-					old_other->monster._isActive = false;
+					trySleepMonster(old_other,sessionId);
 			}
 		}
 
@@ -749,7 +787,12 @@ void processPacket(const std::shared_ptr<GAMESESSION>& session, char* packetFrom
             audience.insert(sessionId);
             bool rewarded=false;
             if (hit.died) {
+#ifdef GMSEV_MASS_METRICS
+                if(target->monster._isActive) --activeCount;
+#endif
                 markMonsterDead(target->monster,respawn_policy::now());
+                target->monster.script.reset();
+                respawns.push_back({target->monster.respawnAt,target->object._id,target->monster.generation.load()});
                 rewarded=player_progression::rewardKill(session->object._level,session->object._exp,target->monster._monType);
             }
             publishCombat(*target,sessionId,session->object._seedNum,hit.died,audience);
@@ -810,7 +853,7 @@ void processPacket(const std::shared_ptr<GAMESESSION>& session, char* packetFrom
         const auto& p=*reinterpret_cast<const cs_packet_chat*>(packetFromC);
         std::string message;
         if(!chat_rules::decode(p.message,message) || !chat_rules::admit(GetTickCount64(),session->nextChatAt))break;
-        for(const auto& entry:clients.snapshot()) {
+        for(const auto& entry:clients.playerSnapshot()) {
             const auto& client=entry.second;
             if(client && entry.first<MAX_USER && client->_state==ST_INGAME && !client->disconnectStarted
                 && client->object.location().region==session->object.location().region)
@@ -845,8 +888,8 @@ void serviceTownResidents(respawn_policy::Tick now) {
         for(int id : oldAudience) if(isPlayer(id)) { watched=true; break; }
         if(!watched) { npc->monster.residentBehaviour.next=now+2000; continue; }
         const auto step=town_behaviour::tick(home,npc->object.position.x,npc->object.position.y,npc->monster.residentBehaviour,now,[&](int x,int y) {
-            for(const auto& entry : clients.snapshot()) {
-                const auto& other=entry.second;
+            for(int candidate:worldSectors.nearby({npc->object.location().region,x,y},1)) {
+                const auto other=clients.get(candidate);
                 if(other && other.get()!=npc.get() && other->_state==ST_INGAME && !other->disconnectStarted &&
                    world_regions::same(npc->object.location(),other->object.location()) && std::abs(other->object.position.x-x)<=1 && std::abs(other->object.position.y-y)<=1) return true;
             }
@@ -874,13 +917,18 @@ void serviceRespawns() {
     static std::mutex serviceMutex;
     std::lock_guard<std::mutex> serviceGuard(serviceMutex);
     const auto now=respawn_policy::now();
+#ifdef GMSEV_MASS_METRICS
+    std::cout<<"[MASS] active="<<activeCount<<std::endl;
+#endif
     serviceTownResidents(now);
     std::unordered_set<int> pickupViewers;
     for(auto position : restorePickups(now)) addPickupViewers(position,pickupViewers);
     sendPickupViews(pickupViewers);
-    for(std::size_t i=0;i<field_content::monsters.size();++i) {
-        auto it=clients.get(MAX_USER+static_cast<int>(i));
-        if(!it) continue;
+    while(!respawns.empty() && respawns.front().due<=now) {
+        const auto ticket=respawns.front();
+        respawns.pop_front();
+        auto it=clients.get(ticket.id);
+        if(!it || ticket.generation!=it->monster.generation.load()) continue;
         auto monster=it;
         std::lock_guard<std::recursive_mutex> lifeGuard(monster->monster.combatMutex);
         const short oldX=monster->object.position.x,oldY=monster->object.position.y;
@@ -1027,7 +1075,7 @@ void workerThread(HANDLE iocp) {
 			cli->_prevRemainData = remainData;
 
 			if (remainData > 0) {
-				memcpy(cli->_recvOver._sendBuf, p, remainData);
+				memcpy(cli->fragmentBuffer(), p, remainData);
 			}
 			#ifdef GMSEV_WORKER_TEST
             workerTestObserve(cli,"receive");
@@ -1179,7 +1227,8 @@ void workerThread(HANDLE iocp) {
                 !field_content::monsterCanStand({monster->object.position.region,monster->monster._nextMonX,monster->monster._nextMonY})) {
                 monster->monster.chaseTarget = -1;
                 monster->monster._isMonsterChase = false;
-                monster->monster._isActive = false;
+                trySleepMonster(monster);
+                if(monster->monster._isActive) resumeNpcRoaming(*monster);
                 delete overEx;
                 break;
             }
