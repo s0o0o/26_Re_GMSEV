@@ -21,9 +21,9 @@ void dotArrow(sf::RenderTarget& out,sf::FloatRect r,bool right,sf::Color color){
 const sf::Texture& HamsterCustomizer::inactiveTexture(std::uint8_t color,std::uint8_t eyes,std::uint8_t scarf,std::uint8_t kind)const{
     return inactiveTextures_[characterAppearanceIndex(kind,color,eyes,scarf)];
 }
-void HamsterCustomizer::draw(sf::RenderTarget& target,const sf::Font& font)const{drawAt(target,font,previewClock_.getElapsedTime().asSeconds());}
-void HamsterCustomizer::drawAt(sf::RenderTarget& target,const sf::Font& font,float seconds)const{
-    drawBackdrop(target);dotBox(target,{70,80,760,680},{255,248,228});
+void HamsterCustomizer::draw(sf::RenderTarget& target,const sf::Font& font,bool lighting)const{drawAt(target,font,previewClock_.getElapsedTime().asSeconds(),lighting);}
+void HamsterCustomizer::drawAt(sf::RenderTarget& target,const sf::Font& font,float seconds,bool lighting)const{
+    drawBackdrop(target,lighting);dotBox(target,{70,80,760,680},{255,248,228});
     label(target,font,L"\uB2F9\uC2E0\uC758 \uD584\uC2A4\uD130\uB97C \uCEE4\uC2A4\uD130\uB9C8\uC774\uC9D5 \uD558\uC138\uC694",{110,108,680,36},26);
     if(!loaded_){label(target,font,L"\uCE90\uB9AD\uD130\uB97C \uBD88\uB7EC\uC62C \uC218 \uC5C6\uC5B4\uC694",{110,260,680,36},24);return;}
     const auto decor=[&](sf::IntRect crop,float x,float y,float scale){sf::Sprite sprite(decorations_,crop);sprite.setPosition(x,y);sprite.setScale(scale,scale);target.draw(sprite);};
@@ -40,7 +40,9 @@ void HamsterCustomizer::drawAt(sf::RenderTarget& target,const sf::Font& font,flo
         for(int row=0;row<3;++row){sf::RectangleShape shadow({float(80-row*12),2});shadow.setPosition(cx-40+row*6,350.f+row*2);shadow.setFillColor(selected?sf::Color(50,24,18):sf::Color(150,136,125));target.draw(shadow);}
         const float phase=std::fmod(seconds+kind*.73f,4.f);const auto eyes=static_cast<std::uint8_t>(phase>3.6f && phase<3.82f?2:eyes_);
         sf::Sprite preview(selected?texture(selected_,eyes,scarf_,kind):inactiveTexture(selected_,eyes,scarf_,kind),{direction_*48,0,48,48});
-        preview.setScale(2.5f,2.5f);preview.setPosition(cx-60,238.f+idleOffset(seconds,kind));target.draw(preview);
+        preview.setScale(2.5f,2.5f);preview.setPosition(cx-60,238.f+idleOffset(seconds,kind));
+        const auto* light=lighting && selected ? field_lighting::menuLight(field_lighting::Surface::IndoorActor) : nullptr;
+        target.draw(preview,light);
     }
     const wchar_t* titles[]={L"\uD138",L"\uB208",L"\uC561\uC138\uC11C\uB9AC"};
     for(int row=0;row<3;++row){const float y=390.f+92*row;sf::RectangleShape band({680,72});band.setPosition(110,y);band.setFillColor({45,37,26});target.draw(band);

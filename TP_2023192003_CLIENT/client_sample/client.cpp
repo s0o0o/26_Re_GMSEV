@@ -1102,8 +1102,9 @@ void send_packet(void* packet)
     else flushGamePackets();
 }
 
-void drawStartScreen(sf::RenderTarget& window, const sf::String& nickname) {
-	window.draw(startBgSprite);
+void drawStartScreen(sf::RenderTarget& window, const sf::String& nickname,bool lighting=true) {
+    const auto* shader=lighting ? field_lighting::menuLight(field_lighting::Surface::Home) : nullptr;
+    window.draw(startBgSprite,shader);
     sf::RectangleShape field({426,64});
     field.setPosition(237,641);
     field.setFillColor({248,248,248});
@@ -1155,15 +1156,16 @@ void drawGameScreen() {
 	client_main();
 }
 
-void drawCustomizationScreen(sf::RenderTarget& window) {
+void drawCustomizationScreen(sf::RenderTarget& window,bool lighting=true,float previewSeconds=-1.f) {
     if (loginFlow.stage() == GAMESTATE::ConnectingScreen) {
-        hamsterCustomizer().drawBackdrop(window);
+        hamsterCustomizer().drawBackdrop(window,lighting);
         drawLoadingScreen(window,gameFont(),hamsterCustomizer().texture(hamsterCustomizer().selected(),
             hamsterCustomizer().selectedEyes(),hamsterCustomizer().selectedScarf(),hamsterCustomizer().selectedCharacter()),
             inputNickname,loadingPhase,loadingClock.getElapsedTime().asSeconds());
         return;
     }
-    hamsterCustomizer().draw(window, gameFont());
+    if(previewSeconds>=0.f) hamsterCustomizer().drawAt(window,gameFont(),previewSeconds,lighting);
+    else hamsterCustomizer().draw(window,gameFont(),lighting);
     const bool connecting = loginFlow.stage() == GAMESTATE::ConnectingScreen;
     for (int i=0;i<2;++i) {
         const auto area=customization_layout::button(i);

@@ -94,7 +94,8 @@ public:
         sf::Sprite room(field ? outdoor_ : texture_);
         room.setScale(50.f/16,50.f/16);
         room.setPosition(-left*50.f,-top*50.f);
-        const auto* shader=field && lighting ? light_.prepare(left,top,sceneSeconds) : nullptr;
+        const auto* shader=lighting ? light_.prepare(left,top,sceneSeconds,
+            field ? field_lighting::Surface::Terrain : field_lighting::Surface::IndoorTerrain) : nullptr;
         target.draw(room,shader);
         if(field) {
             field_.draw(target,left,top,shader,sceneSeconds);

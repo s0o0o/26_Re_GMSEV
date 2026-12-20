@@ -122,3 +122,7 @@ client_main의 왼쪽 위 디버그 좌표 문자열 생성·draw만 제거했�
 ## 월드 캐릭터 조명 #122
 
 [캐릭터 조명 명세](../specs/world-actor-lighting.md). `ClubhouseRenderer::prepareActorLight`는 배경 합성 뒤 동일 셰이더를 캐릭터 모드로 설정한다. 햇살봉 캐릭터 본체의 색에는 바닥 조명의 52%를 섞고, 클럽하우스는 이동하는 구름 없이 일정한 실내 색을 곱한다. `OBJECT::draw`와 `TownNpcRenderer::draw`가 스프라이트에만 셰이더를 전달한다. 픽셀 알파, 이름표, 체력 UI, 기존 그림자와 물 반사는 각자의 합성 규칙을 따른다.
+
+## 홈과 실내 및 커스터마이징 조명 #123
+
+[화면 조명 명세](../specs/cozy-screen-lighting.md). 공통 `TerrainLight`의 Home 모드는 원본 제목 이미지와 커마의 흐린 배경에 따뜻한 색을 입힌다. IndoorTerrain 모드는 클럽하우스 배경에 일정한 실내 조명을 합성한다. 커마의 선택 캐릭터는 IndoorActor 모드를 공유하며 팔레트와 옵션 이미지는 원래 색으로 그린다. 로그인/로딩/커마는 공통 배경 경로를 사용하며 스프라이트 조명 실패는 기존 그리기 경로로 이어진다.

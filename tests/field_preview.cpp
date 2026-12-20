@@ -65,7 +65,8 @@ int main() {
     };
     const auto clubhouseBefore=mapImage(world_regions::Id::Clubhouse,0,false);
     const auto clubhouseAfter=mapImage(world_regions::Id::Clubhouse,0,true);
-    assert(std::memcmp(clubhouseBefore.getPixelsPtr(),clubhouseAfter.getPixelsPtr(),900*800*4)==0);
+    assert(std::memcmp(clubhouseBefore.getPixelsPtr(),clubhouseAfter.getPixelsPtr(),900*800*4)!=0);
+    assert(clubhouseBefore.getPixel(525,734)==clubhouseAfter.getPixel(525,734));
     const auto starter=mapImage(world_regions::Id::SunnyPeak,0,true);
     const auto shifted=mapImage(world_regions::Id::SunnyPeak,2,true);
     assert(starter.getPixel(690,330)==shifted.getPixel(590,330));

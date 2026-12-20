@@ -27,6 +27,31 @@ int main() {
     std::cout << "Backdrop prepared" << std::endl;
     sf::RenderTexture frame;
     assert(frame.create(900,800));
+    auto compareScreens=[&](const std::string& name,const auto& draw) {
+        std::array<sf::Image,2> images;
+        for(int i=0;i<2;++i) {
+            frame.clear();
+            draw(i!=0);
+            frame.display();
+            images[i]=frame.getTexture().copyToImage();
+            assert(images[i].saveToFile((root/"build/tests"/(name+(i?"-after.png":"-before.png"))).string()));
+        }
+        assert(std::memcmp(images[0].getPixelsPtr(),images[1].getPixelsPtr(),900*800*4)!=0);
+        return images;
+    };
+    const auto home=compareScreens("cozy-home",[&](bool lighting) {
+        drawStartScreen(frame,sf::String(),lighting);
+    });
+    assert(home[0].getPixel(240,647)==home[1].getPixel(240,647));
+    assert(home[0].getPixel(140,555)==home[1].getPixel(140,555));
+    const auto room=compareScreens("cozy-clubhouse",[&](bool lighting) {
+        clubhouseRenderer().draw(frame,world_regions::Id::Clubhouse,3,2,lighting);
+        sf::Sprite actor(hamsterCustomizer().worldTexture(0,0,0,0),{48,0,48,48});
+        world_character::place(actor,(clubhouse::spawnX-3)*50.f,(clubhouse::spawnY-2)*50.f);
+        frame.draw(actor,clubhouseRenderer().prepareActorLight(world_regions::Id::Clubhouse,3,2,0.f));
+        clubhouseRenderer().drawLabel(frame,gameFont(),world_regions::Id::Clubhouse);
+    });
+    assert(room[0].getPixel(450,35)==room[1].getPixel(450,35));
     frame.clear();
     clubhouseRenderer().draw(frame,3,2);
     sf::Sprite resident(hamsterCustomizer().worldTexture(0,0,0,0),{48,0,48,48});
@@ -147,6 +172,13 @@ int main() {
     assert(frame.getTexture().copyToImage().saveToFile((root / "build/tests/login-credentials.png").string()));
     std::cout << "Credentials rendered" << std::endl;
     assert(loginFlow.finishCredentials());
+    const auto custom=compareScreens("cozy-customizer",[&](bool lighting) {
+        drawCustomizationScreen(frame,lighting,0.f);
+    });
+    for(unsigned y=391;y<646;++y) for(unsigned x=111;x<789;++x)
+        assert(custom[0].getPixel(x,y)==custom[1].getPixel(x,y));
+    assert(custom[0].getPixel(550,300)==custom[1].getPixel(550,300)); // Inactive character.
+
     frame.clear();
     drawCustomizationScreen(frame);
     frame.display();

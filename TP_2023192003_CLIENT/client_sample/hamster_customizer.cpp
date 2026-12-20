@@ -2,6 +2,7 @@
 #include "background_blur.hpp"
 #include "ui_alignment.hpp"
 #include "world_character.hpp"
+#include "field_lighting.hpp"
 
 namespace {
 const std::array<sf::Color, HAMSTER_FUR_COLORS> palette = {{
@@ -125,10 +126,11 @@ void HamsterCustomizer::handleEvent(const sf::Event& event, const sf::RenderWind
     }
 }
 
-void HamsterCustomizer::drawBackdrop(sf::RenderTarget& target) const {
-    if (hasBackdrop_) target.draw(sf::Sprite(blurredBackdrop_));
+void HamsterCustomizer::drawBackdrop(sf::RenderTarget& target,bool lighting) const {
+    const auto* shader=lighting ? field_lighting::menuLight(field_lighting::Surface::Home) : nullptr;
+    if (hasBackdrop_) target.draw(sf::Sprite(blurredBackdrop_),shader);
     sf::RectangleShape dim(target.getView().getSize());
-    dim.setFillColor({0,0,0,100});
+    dim.setFillColor(lighting && shader ? sf::Color(35,23,16,100) : sf::Color(0,0,0,100));
     target.draw(dim);
 }
 

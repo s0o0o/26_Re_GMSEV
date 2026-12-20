@@ -4,14 +4,16 @@
 
 namespace field_lighting {
 
-enum class Surface { Terrain, OutdoorActor, IndoorActor };
+enum class Surface { Terrain, OutdoorActor, IndoorActor, IndoorTerrain, Home };
 
 class TerrainLight {
     sf::Shader shader_;
     bool ready_ = false;
+    bool attempted_ = false;
 public:
     void load() {
-        if(ready_) return;
+        if(attempted_) return;
+        attempted_=true;
         ready_ = sf::Shader::isAvailable() && shader_.loadFromMemory(R"(
             uniform vec2 camera;
             varying vec2 world;
@@ -68,6 +70,27 @@ public:
 
             void main() {
                 vec4 texel = texture2D(terrain, gl_TexCoord[0].xy) * gl_Color;
+                if(surface == 3) {
+                    // A steady, warm indoor pool of light across the room.
+                    vec2 p = floor(world * 16.0) / 16.0;
+                    vec2 delta = p - vec2(9.0, 6.0);
+                    float glow = exp(-dot(delta, delta)*0.012);
+                    float value = dot(texel.rgb, vec3(0.299, 0.587, 0.114));
+                    vec3 base = mix(texel.rgb, vec3(value), 0.13);
+                    vec3 ambient = base * mix(vec3(0.96,0.91,0.87),vec3(1.06,1.00,0.91),glow);
+                    gl_FragColor = vec4(mix(ambient,vec3(1.0,0.84,0.62),glow*value*0.09),texel.a);
+                    return;
+                }
+                if(surface == 4) {
+                    // Warm title art without filtering its pixel edges.
+                    vec2 uv = gl_TexCoord[0].xy;
+                    float center = 1.0-smoothstep(0.22,0.76,length(uv-vec2(0.5,0.38)));
+                    float value = dot(texel.rgb,vec3(0.299,0.587,0.114));
+                    vec3 base = mix(texel.rgb,vec3(value),0.10);
+                    vec3 ambient = base*mix(vec3(0.96,0.91,0.86),vec3(1.04,0.99,0.92),center);
+                    gl_FragColor = vec4(mix(ambient,vec3(1.0,0.85,0.65),center*value*0.07),texel.a);
+                    return;
+                }
                 if(surface == 2) {
                     gl_FragColor = vec4(texel.rgb * vec3(1.045, 0.993, 0.925), texel.a);
                     return;
@@ -101,6 +124,12 @@ public:
         return &shader_;
     }
 };
+
+inline const sf::Shader* menuLight(Surface surface) {
+    static TerrainLight light;
+    light.load();
+    return light.prepare(0,0,0.f,surface);
+}
 
 inline void drawProjectedShadow(sf::RenderTarget& target,sf::Sprite sprite,float depth,sf::Uint8 opacity) {
     const auto foot = sprite.getPosition();
