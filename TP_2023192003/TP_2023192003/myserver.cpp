@@ -1347,6 +1347,15 @@ int main(int argc, char* argv[])
 
 	vector <thread> worker_threads;
 	int num_threads = 4; // Bound contenders for the serialized world transaction.
+#ifdef GMSEV_ISOLATED_GUI_SERVER
+    char workerSetting[8]{};
+    if (GetEnvironmentVariableA("GMSEV_GUI_WORKERS", workerSetting, sizeof workerSetting) > 0) {
+        const int requested = atoi(workerSetting);
+        if (requested == 4 || requested == 8 || requested == 16 || requested == 24 || requested == 48)
+            num_threads = requested;
+    }
+    cout << "[GUI] workers=" << num_threads << endl;
+#endif
 #ifdef GMSEV_MASS_METRICS
     char legacy[2]{};
     if (GetEnvironmentVariableA("GMSEV_LEGACY_WORKERS",legacy,sizeof legacy)==1 && legacy[0]=='1')

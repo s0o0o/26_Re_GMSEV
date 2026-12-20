@@ -59,3 +59,7 @@ pendingIo는 WSARecv/WSASend 제출 전에 증가하고, 즉시 실패 또는 IO
 격리 서버와 STRESS_TEST 양쪽에 GMSEV_GUI_FIELD=1을 전달하면 모의 DB가 계정 ID를 시드로 Sunny Peak 보행 타일을 선택한다. DB는 전역 X로 변환하고 GUI는 서버가 보낸 지역 좌표를 전체 필드 크기에 맞춰 표시한다. 한 타일에 여러 명이 겹칠 수 있다. 미설정 시 기존 거점과 배율을 사용한다.
 
 tests/build-isolated-gui-load.cmd로 빌드한다. 20만 마리 검증은 기본 실행기가 지정하는 몬스터 수와 다르므로 두 바이너리를 직접 실행한다. 격리 환경에서 GMSEV_MONSTER_COUNT=200000, GMSEV_GUI_ISOLATED=1, GMSEV_GUI_FIELD=1, GMSEV_LOAD_ATTEMPTS=10000과 GMSEV_GUI_CAPTURE_DIR을 설정한다. 게임 리소스 폴더에서 isolated_gui_server.exe를 시작하고 준비 후 격리용 STRESS_TEST.exe를 실행한다. 종료 시 서버도 정리한다. 화면의 Delay는 클라이언트의 보정된 표시값이며 백분위 지연이 아니다. [검증 기준](../specs/gui-field.md)
+
+### #132 워커 비교
+
+격리 서버에서 GMSEV_GUI_WORKERS를 4, 8, 16, 24, 48 중 하나로 설정한다. 미설정 시 4개다. 시작 로그로 실제 워커 수를 확인한다. 결과와 한계는 [워커 비교 명세](../specs/gui-worker-sweep.md)를 참고한다.
