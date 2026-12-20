@@ -1243,7 +1243,7 @@ int main(int argc, char* argv[])
 	else if (!startupCheck) cout << " DB연결 성공!" << endl;
 
     if (startupCheck) std::cout << "[STARTUP] Check mode: no DB or network.\n";
-    std::cout << "[STARTUP] Field monsters capped at 3 (requested=" << count << ")." << std::endl;
+    std::cout << "[STARTUP] Field monsters capped at " << field_content::monsters.size() << " (requested=" << count << ")." << std::endl;
     const bool monstersReady = monsterInit((std::min)(count,static_cast<int>(field_content::monsters.size())));
     if (monstersReady) { initializeMap(); initializeTownResidents(); }
     if (startupCheck || !monstersReady) {

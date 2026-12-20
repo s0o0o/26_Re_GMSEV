@@ -2,6 +2,7 @@
 #include "../TP_2023192003/TP_2023192003/monster_lifecycle.hpp"
 #include "../TP_2023192003/TP_2023192003/world_map.hpp"
 #include <cassert>
+#include <set>
 int main() {
     GameObjectState object;
     MonsterState monster;
@@ -23,6 +24,27 @@ int main() {
     markMonsterDead(monster,41000);
     assert(monster.respawnAt == deadline);
     assert(reviveMonster(object,monster,70000));
+    std::set<std::pair<int,int>> homes,cells;
+    for(int i=0;i<static_cast<int>(field_content::monsters.size());++i) {
+        const auto p=field_content::position(field_content::monsters[i]);
+        assert(field_content::monsterCanStand(p));
+        assert(homes.emplace(p.x,p.y).second);
+        cells.emplace(p.x/16,p.y/16);
+        if(i>=3) assert(field_terrain::at(p.x,p.y)==field_terrain::Tile::Grass);
+        for(auto site:field_landmarks::all) assert(p.x!=site.x || p.y!=site.y);
+        object._id=MAX_USER+i;
+        markMonsterDead(monster,80000);
+        assert(!reviveMonster(object,monster,109999));
+        assert(reviveMonster(object,monster,110000));
+        assert(object.position.region==p.region && object.position.x==p.x && object.position.y==p.y);
+    }
+    for(int y=0;y<16;++y) for(int x=0;x<16;++x)
+        if(x>=2 || y>=2) assert(cells.count({x,y}));
+    for(auto site:field_landmarks::all) {
+        int nearby=0;
+        for(auto [x,y]:homes) if(abs(x-site.x)<=5 && abs(y-site.y)<=5) ++nearby;
+        assert(nearby>=2);
+    }
     initializeFieldMap();
     auto seed=field_content::seeds[0];
     assert(collectSeed(seed.x,seed.y,100));
