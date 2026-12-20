@@ -6,6 +6,8 @@ from time import perf_counter
 
 
 async def battle(clients):
+    large = len(clients)>1000
+    misses = []
     hp = {}
     seeds = {p[2]:40 for p in clients}
     xp = {p[2]:[1,0] for p in clients}
@@ -20,11 +22,19 @@ async def battle(clients):
         rewards = []
         while True:
             size,kind = await r.readexactly(2)
-            if size<2 or kind in (9,19):
+            if size<2 or kind==9:
                 raise ValueError(f'attack rejected: actor={actor}, type={kind}')
             data = await r.readexactly(size-2)
+            if kind == 19:
+                if not large or data!=bytes([2]) or strikes or dying or rewards:
+                    raise ValueError('unexpected attack feedback')
+                misses.append(actor)
+                replies.append((perf_counter()-started)*1000)
+                return
             if kind == 14:
                 target,attacker,left,remaining = struct.unpack('<iihi',data)
+                if large and attacker!=actor:
+                    continue  # nearby player broadcast
                 if attacker!=actor or target in strikes or not 10000<=target<210000:
                     raise ValueError('wrong or duplicate hit')
                 expected = max(0,hp.get(target,5)-2)
@@ -36,6 +46,8 @@ async def battle(clients):
                     dying.add(target)
             elif kind == 16:
                 target, = struct.unpack('<i',data)
+                if large and target not in dying:
+                    continue
                 dying.remove(target)
                 deaths.add(target)
                 winners.add(actor)
@@ -68,10 +80,11 @@ async def battle(clients):
             w.write(packet)
         spreads.append(round((starts[-1]-starts[0])*1000,2))
         await asyncio.gather(*(verify(peer,t) for peer,t in zip(clients,starts)))
-    if len(winners)!=len(clients):
+    if not large and len(winners)!=len(clients):
         raise ValueError(f'only {len(winners)} participants scored a kill')
     replies.sort()
-    return dict(waves=3, wave_send_span_ms=spreads, confirmed_attacks=len(replies),
+    return dict(waves=3, wave_send_span_ms=spreads, attack_replies=len(replies),
+                no_target=len(misses), confirmed_attacks=len(replies)-len(misses),
                 hits=sum(40-n for n in seeds.values()), unique_kills=len(deaths),
                 players_with_kill=len(winners),
                 wave_reply_ms={str(p):round(replies[math.ceil(len(replies)*p/100)-1],2)

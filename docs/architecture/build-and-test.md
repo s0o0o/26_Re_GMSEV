@@ -87,3 +87,13 @@ python -B tests/mass_world_load.py --combat
 ~~~
 
 [명세와 결과](../specs/combat-latency.md) · [측정 원본](../test-results/combat-latency-129.json)
+
+## #130 5000명 검증
+#129와 같은 격리 빌드와 Python 환경을 사용한다. 재빌드 필수. DB 대역의 GMSEV_LARGE_GRID는 1001~5000명일 때 100×50 구역을 사용한다. 일반 서버와 계정에는 적용되지 않는다. 이동 표본은 5000×120행까지 수용한다. 1000명 이하의 전투는 기존처럼 전원 처치를 요구한다. 대규모 전투는 로그인 중 몬스터가 배회하므로 NoTarget을 명중과 분리하고 다른 유저의 전투 방송을 제외한다.
+
+~~~powershell
+python -B tests/mass_world_load.py --clients 5000 --rounds 20
+python -B tests/mass_world_load.py --clients 5000 --combat
+~~~
+
+[측정 조건과 결과](../specs/load-5000.md)

@@ -84,7 +84,8 @@ async def exercise(process, count, rounds, mapping, combat):
         r,w = await asyncio.open_connection('127.0.0.1',PORT)
         w.write(struct.pack('<BBB48siBBBB',59,5,6,f'Mass{index}'.encode(),920000000+index,0,0,0,0))
         actor,x,y = await receive(r)
-        if not combat and (x,y)!=(25+index%40*50,40+index//40*80):
+        expected=(10+index%100*20,20+index//100*40) if count>1000 else (25+index%40*50,40+index//40*80)
+        if not combat and (x,y)!=expected:
             raise ValueError('unexpected spawn')
         clients.append((r,w,actor,x,y))
 
@@ -105,8 +106,9 @@ async def exercise(process, count, rounds, mapping, combat):
     start = sample(process)
     await asyncio.sleep(3)
     idle = sample(process)
-    for base in range(0,count,25):
-        await asyncio.gather(*(login(i) for i in range(base,min(count,base+25))))
+    batch=250 if count>1000 and combat else 25
+    for base in range(0,count,batch):
+        await asyncio.gather(*(login(i) for i in range(base,min(count,base+batch))))
     if len({c[2] for c in clients})!=count:
         raise ValueError('duplicate session')
     active = sample(process)
@@ -145,11 +147,11 @@ def run(args):
         sock.bind(('127.0.0.1',PORT))
     log = BUILD/'mass-server.log'
     tag = 'Local' + chr(92) + 'GMSEV-' + uuid.uuid4().hex
-    mapping=mmap.mmap(-1,120000*32,tagname=tag)
+    mapping=mmap.mmap(-1,600000*32,tagname=tag)
     started = clock()
     with log.open('wb') as output:
         child = subprocess.Popen([BUILD/'server.exe'],cwd=ROOT/'TP_2023192003/TP_2023192003',
-            env=dict(os.environ, GMSEV_PROBE=tag, GMSEV_LEGACY_WORKERS=str(int(args.legacy_workers)), GMSEV_MASS_COMBAT=str(int(args.combat)),
+            env=dict(os.environ, GMSEV_PROBE=tag, GMSEV_LARGE_GRID=str(int(args.clients>1000)), GMSEV_LEGACY_WORKERS=str(int(args.legacy_workers)), GMSEV_MASS_COMBAT=str(int(args.combat)),
                      GMSEV_MONSTER_COUNT=str(args.monsters)),stdout=output,
             stderr=subprocess.STDOUT,creationflags=subprocess.CREATE_NO_WINDOW)
         try:
@@ -161,7 +163,7 @@ def run(args):
             ready_ms = round((clock()-started)*1000)
             if f'Monsters={args.monsters} '.encode() not in log.read_bytes():
                 raise RuntimeError('unexpected monster count')
-            result = asyncio.run(asyncio.wait_for(exercise(process,args.clients,args.rounds,mapping,args.combat),120))
+            result = asyncio.run(asyncio.wait_for(exercise(process,args.clients,args.rounds,mapping,args.combat),360))
             result.update(route='distributed PvE' if args.combat else 'horizontal +/-4, 2 requests/s target',monsters=args.monsters,ready_ms=ready_ms,logical_cpus=os.cpu_count())
             logs=log.read_bytes()
             samples=[int(v) for v in re.findall(rb'\[MASS\] active=(\d+)',logs)]
@@ -186,6 +188,6 @@ if __name__=='__main__':
     args=parser.parse_args()
     if args.combat and args.monsters!=200000:
         parser.error('combat requires the full 200000-monster population')
-    if not (1<=args.clients<=1000 and 1<=args.rounds<=120 and 0<=args.monsters<=200000):
-        parser.error('clients 1..1000, rounds 1..120, monsters 0..200000')
+    if not (1<=args.clients<=5000 and 1<=args.rounds<=120 and 0<=args.monsters<=200000):
+        parser.error('clients 1..5000, rounds 1..120, monsters 0..200000')
     run(args)

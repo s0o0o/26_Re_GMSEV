@@ -15,14 +15,14 @@ inline Row* mapping() {
         if(!len || len>=sizeof name) return nullptr;
         HANDLE handle=OpenFileMappingA(FILE_MAP_WRITE,FALSE,name);
         if(!handle) return nullptr;
-        auto view=MapViewOfFile(handle,FILE_MAP_WRITE,0,0,120000*sizeof(Row));
+        auto view=MapViewOfFile(handle,FILE_MAP_WRITE,0,0,600000*sizeof(Row));
         CloseHandle(handle);
         return static_cast<Row*>(view);
     }();
     return data;
 }
 inline void record(int id,unsigned token,long long before,long long locked) {
-    if(id<0 || id>=1000 || token<1 || token>120) return;
+    if(id<0 || id>=5000 || token<1 || token>120) return;
     if(auto data=mapping()) data[id*120+token-1]={dequeued,before,locked,now()};
 }
 }
