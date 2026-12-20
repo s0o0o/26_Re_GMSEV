@@ -24,6 +24,7 @@
 #pragma comment (lib, "glu32.lib")
 
 #include "NetworkModule.h"
+#include "../../shared/world_regions.hpp"
 
 HDC			hDC = NULL;		// Private GDI Device Context
 HGLRC		hRC = NULL;		// Permanent Rendering Context
@@ -153,14 +154,23 @@ int DrawGLScene(GLvoid)									// Here's Where We Do All The Drawing
 
 	glColor3f(1, 1, 1);
 
-	glPointSize(2.0);
+	static const bool fieldView = IsIsolatedGuiLoad() && [] {
+        char setting[4]{};
+        size_t size=0;
+        return getenv_s(&size,setting,sizeof setting,"GMSEV_GUI_FIELD")==0
+            && size==2 && setting[0]=='1';
+    }();
+    // Fit the complete field into 1.25 OpenGL units above the labels.
+    const float scaleX = fieldView ? 1.25f/world_regions::fieldWidth : 1.f/200.f;
+    const float scaleY = fieldView ? 1.25f/world_regions::fieldHeight : 1.f/200.f;
+    glPointSize(2.0);
 	glBegin(GL_POINTS);
 	for (int i = 0; i < size; i++)
 	{
 		float x, y, z;
 
-		x = points[i * 2] / 200.0f - 1.25f;
-		y = 1.25f - points[i * 2 + 1] / 200.0f;
+		x = points[i * 2] * scaleX - 1.25f;
+		y = 1.25f - points[i * 2 + 1] * scaleY;
 		z = -1.0f;
 		glVertex3f(x, y, z);
 	}

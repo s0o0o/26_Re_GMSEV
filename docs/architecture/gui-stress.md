@@ -53,3 +53,9 @@ pendingIo는 WSARecv/WSASend 제출 전에 증가하고, 즉시 실패 또는 IO
 `GUI_RESULT`는 attempts/accepted/moved/closed/errors/pending/drained와 최종판정을 남긴다. 단계별 종료코드와 서버 생존, 실제 scene/swap 로그를 실행기의results.json에 남긴다. [render-gui-load-report.ps1](../../tools/render-gui-load-report.ps1)은 이 측정값과 서버 trace에서 도표를 만들며 OS 캡처를 만들지는 않는다.
 
 현재 조건에서 과거 크래시가 미재현되어도 당시 원인·덤프가 없는 이상 동일 원인 해결을 확정하지 않는다. 짧은 단계 검사는 장시간·모든 오류 주입·GUI 사용자 조작·최대 수용량을 보증하지 않는다. 점군의 지역별 패널/색상 구분 등 UI 개선도 별도다.
+
+### #131 필드 분산 화면
+
+격리 서버와 STRESS_TEST 양쪽에 GMSEV_GUI_FIELD=1을 전달하면 모의 DB가 계정 ID를 시드로 Sunny Peak 보행 타일을 선택한다. DB는 전역 X로 변환하고 GUI는 서버가 보낸 지역 좌표를 전체 필드 크기에 맞춰 표시한다. 한 타일에 여러 명이 겹칠 수 있다. 미설정 시 기존 거점과 배율을 사용한다.
+
+tests/build-isolated-gui-load.cmd로 빌드한다. 20만 마리 검증은 기본 실행기가 지정하는 몬스터 수와 다르므로 두 바이너리를 직접 실행한다. 격리 환경에서 GMSEV_MONSTER_COUNT=200000, GMSEV_GUI_ISOLATED=1, GMSEV_GUI_FIELD=1, GMSEV_LOAD_ATTEMPTS=10000과 GMSEV_GUI_CAPTURE_DIR을 설정한다. 게임 리소스 폴더에서 isolated_gui_server.exe를 시작하고 준비 후 격리용 STRESS_TEST.exe를 실행한다. 종료 시 서버도 정리한다. 화면의 Delay는 클라이언트의 보정된 표시값이며 백분위 지연이 아니다. [검증 기준](../specs/gui-field.md)
