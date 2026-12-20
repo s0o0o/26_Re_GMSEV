@@ -43,7 +43,12 @@ int main() {
         drawStartScreen(frame,sf::String(),lighting);
     });
     assert(home[0].getPixel(240,647)==home[1].getPixel(240,647));
-    assert(home[0].getPixel(140,555)==home[1].getPixel(140,555));
+    frame.clear();
+    frame.draw(startBgSprite,field_lighting::menuLight(field_lighting::Surface::Home));
+    frame.display();
+    const auto background=frame.getTexture().copyToImage();
+    for(unsigned y=550;y<595;++y) for(unsigned x=125;x<775;++x)
+        assert(home[1].getPixel(x,y)==background.getPixel(x,y));
     const auto room=compareScreens("cozy-clubhouse",[&](bool lighting) {
         clubhouseRenderer().draw(frame,world_regions::Id::Clubhouse,3,2,lighting);
         sf::Sprite actor(hamsterCustomizer().worldTexture(0,0,0,0),{48,0,48,48});

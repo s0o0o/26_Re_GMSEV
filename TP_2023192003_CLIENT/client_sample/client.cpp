@@ -1113,10 +1113,7 @@ void drawStartScreen(sf::RenderTarget& window, const sf::String& nickname,bool l
     centerText(fieldLabel,{247,641,choosingNickname?112.f:76.f,64});
     fieldLabel.setFillColor(sf::Color(72,20,10));
     window.draw(fieldLabel);
-    sf::RectangleShape hint({650,45});
-    hint.setPosition(125,550);
-    hint.setFillColor({255,248,228});
-    window.draw(hint);
+
 
 
 	// 실시간 ID 입력 표시
@@ -1128,16 +1125,7 @@ void drawStartScreen(sf::RenderTarget& window, const sf::String& nickname,bool l
     const float inputLeft=choosingNickname?367.f:335.f;
     centerText(idInputText,{inputLeft,641,653.f-inputLeft,64});
     window.draw(idInputText);
-    PixelText prompt;
-    prompt.setFont(gameFont());
-    prompt.setCharacterSize(18);
-    prompt.setFillColor(sf::Color::Black);
-    prompt.setPosition(150, 563);
-    prompt.setString(choosingNickname ?
-        L"\uB2C9\uB124\uC784\uC744 \uC785\uB825\uD558\uACE0 \uC5D4\uD130\uB97C \uB20C\uB7EC \uC8FC\uC138\uC694" :
-        L"\uACC4\uC815 \uBC88\uD638\uB97C \uC785\uB825\uD558\uACE0 \uC5D4\uD130\uB97C \uB20C\uB7EC \uC8FC\uC138\uC694");
-    centerText(prompt,{125,550,650,45});
-    window.draw(prompt);
+
 }
 
 void chatInit() {
