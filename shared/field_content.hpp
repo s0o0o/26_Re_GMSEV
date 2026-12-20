@@ -67,7 +67,11 @@ inline std::vector<Point> spawnHomes(unsigned seed) {
 
 struct MonsterHomes {
     static const std::vector<Point>& data() {
+#ifdef GMSEV_MASS_METRICS
+        static const auto homes=spawnHomes(129u);
+#else
         static const auto homes=spawnHomes(std::random_device{}());
+#endif
         return homes;
     }
     constexpr std::size_t size() const { return spawnCount; }

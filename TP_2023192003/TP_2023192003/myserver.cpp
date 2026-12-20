@@ -23,6 +23,9 @@
 #include "pathfinder.hpp"
 #include "../../shared/login_input.hpp"
 #include "game_session.hpp"
+#ifdef GMSEV_MASS_METRICS
+#include "../../tests/mass_probe.hpp"
+#endif
 #include "monster_lifecycle.hpp"
 #include "world_events.hpp"
 #include "session_completion.hpp"
@@ -528,8 +531,15 @@ void processPacket(const std::shared_ptr<GAMESESSION>& session, char* packetFrom
     if(!session || session->disconnectStarted || session->transportFailed) return;
     const int sessionId=session->object._id;
     WorldStateLock stateGuard(std::defer_lock);
+#ifdef GMSEV_MASS_METRICS
+    const auto beforeLock=mass_probe::now();
+    long long locked=0;
+#endif
     if(packetFromC[1] != C2S_P_LOGIN) {
         stateGuard.lock();
+#ifdef GMSEV_MASS_METRICS
+        locked=mass_probe::now();
+#endif
         if(session->disconnectStarted || session->transportFailed) return;
     }
     if(packetFromC[1] == C2S_P_LOGIN) {
@@ -677,6 +687,9 @@ void processPacket(const std::shared_ptr<GAMESESSION>& session, char* packetFrom
 		session->_vlL.unlock();
 
 		session->sendMovePacket(sessionId, p->move_time);	// 나한테 나 움직였다고 알리기
+#ifdef GMSEV_MASS_METRICS
+        mass_probe::record(sessionId,p->move_time,beforeLock,locked);
+#endif
 		session->sendMapInfo(session->object._id,session->object.location());
 
 		for (auto& pl : _near_vlist) {	// nearlist돌면서... (이거 상대방기준임****)
@@ -754,7 +767,6 @@ void processPacket(const std::shared_ptr<GAMESESSION>& session, char* packetFrom
         if (session->_state != ST_INGAME) break;
         if (!world_regions::combatAllowed(session->object.location())) { session->sendAttackFeedback(AttackFeedback::SafeZone); break; }
         if (session->object._seedNum <= 0) { session->sendAttackFeedback(AttackFeedback::NoSeeds); break; }
-		cout << "seed : " << session->object._seedNum << endl;
 		unordered_set<int> viewList = session->getNearBySessions();
 		vector<shared_ptr<GAMESESSION>> targets;
 
@@ -798,7 +810,6 @@ void processPacket(const std::shared_ptr<GAMESESSION>& session, char* packetFrom
             publishCombat(*target,sessionId,session->object._seedNum,hit.died,audience);
             if(rewarded) session->sendStatChange(0); // No pickup animation for a combat reward.
 			if (target->object._hp <= 0) {
-				cout << target->object._id << " 사망 " << endl;
 				target->object._hp = 0;
 				target->monster._isDie = true;
 				target->monster._isActive = false;
@@ -950,6 +961,9 @@ void workerThread(HANDLE iocp) {
 		WSAOVERLAPPED* over = nullptr;
 		BOOL ret = GetQueuedCompletionStatus(iocp, &numBytes, &key, &over, INFINITE);
         const DWORD completionError=ret ? ERROR_SUCCESS : GetLastError();
+#ifdef GMSEV_MASS_METRICS
+        mass_probe::dequeued=mass_probe::now();
+#endif
         if(ret && !over && numBytes == 0 && key == 0) return; // Internal posted worker-stop signal.
 		if (over == nullptr) {
 			cout << "[ERROR] GetQueuedCompletionStatus returned null overlapped\n";
@@ -1332,7 +1346,13 @@ int main(int argc, char* argv[])
 	AcceptEx(gServerSocket, gCliSocket, gOverExp._sendBuf, 0, addr_size + 16, addr_size + 16, 0, &gOverExp._over);
 
 	vector <thread> worker_threads;
-	int num_threads = std::thread::hardware_concurrency() * 2;
+	int num_threads = 4; // Bound contenders for the serialized world transaction.
+#ifdef GMSEV_MASS_METRICS
+    char legacy[2]{};
+    if (GetEnvironmentVariableA("GMSEV_LEGACY_WORKERS",legacy,sizeof legacy)==1 && legacy[0]=='1')
+        num_threads = std::thread::hardware_concurrency()*2;
+    cout << "[MASS] workers=" << num_threads << endl;
+#endif
 
 	for (int i = 0; i < num_threads; ++i)
 		worker_threads.emplace_back(workerThread, g_hiocp);

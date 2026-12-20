@@ -76,3 +76,14 @@ Debug도Configuration만바꿔빌드한다. 출력은각각`TP_2023192003/x64/Re
 ## #128 대규모 월드
 MSVC x64 개발자 터미널에서 tests\build-mass-world.cmd 후 psutil이 설치된 Windows Python으로 python tests/mass_world_load.py --clients 1000 --rounds 120 실행. 고정 loopback 33092에 격리 서버를 띄우며 tests/mass_world_db.cpp만 링크한다. 실제 DB·일반 서버를 대상으로 하지 않는다. 포트가 점유 중이면 중단한다. 실측 조건과 결과는 [명세](../specs/mass-world.md) 참조. 기존 GUI/실DB 부하 스크립트는 명시한 소규모 생성 조건을 유지한다.
 NPC 원본 검사는 기존 초상화 시트를 포함한 22개 SHA256을 검사한다. 일반 서버의 --startup-check 기본값은 200000이다. 서버와 클라이언트를 같이 빌드한다.
+
+## #129 워커 비교와 동시 전투
+MSVC x64에서 tests/build-mass-world.cmd를 실행한다. Python 3.12와 psutil을 사용한다. 아래 명령은 각각 127.0.0.1 포트 33092에 서버를 새로 띄우므로 순차 실행한다. tests/mass_world_db.cpp가 DB를 대체한다. 일반 서버에는 시드 고정, 공유 메모리 계측, 워커 비교 옵션이 없다.
+
+~~~powershell
+python -B tests/mass_world_load.py --rounds 120 --legacy-workers
+python -B tests/mass_world_load.py --rounds 120
+python -B tests/mass_world_load.py --combat
+~~~
+
+[명세와 결과](../specs/combat-latency.md) · [측정 원본](../test-results/combat-latency-129.json)

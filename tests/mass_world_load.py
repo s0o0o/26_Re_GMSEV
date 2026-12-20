@@ -1,5 +1,8 @@
 """Loopback-only distributed field benchmark. Build tests/build-mass-world.cmd first."""
 import argparse
+import ctypes
+import mmap
+import uuid
 import asyncio
 import json
 import math
@@ -29,7 +32,31 @@ def interval(start, end):
                 end_rss_mib=round(end[2]/2**20, 1))
 
 
-async def exercise(process, count, rounds):
+def breakdown(samples, mapping):
+    freq = ctypes.c_longlong()
+    ctypes.windll.kernel32.QueryPerformanceFrequency(ctypes.byref(freq))
+    rows = []
+    for actor, token, start, end in samples:
+        ticks = struct.unpack_from('<4q',mapping,32*(actor*120+token-1))
+        if not ticks[0] or list(ticks)!=sorted(ticks):
+            raise ValueError('missing or invalid timing row')
+        dequeue, before, locked, submitted = (v/freq.value for v in ticks)
+        if dequeue<start-.001 or submitted>end+.05:
+            raise ValueError('clock mismatch')
+        rows.append((end-start,dequeue-start,before-dequeue,locked-before,submitted-locked,
+                     end-submitted,actor,token))
+    rows.sort(reverse=True)
+    labels = ['rtt','to_dequeue','dispatch','world_wait','until_submit_return','to_client']
+    def summary(data):
+        return dict(zip(labels,[round(1000*sum(col)/len(data),3)
+                                for col in list(zip(*data))[:6]]))
+    return dict(worst_ms=summary(rows[:1]),worst_actor_token=rows[0][-2:],
+                slowest_1pct_mean_ms=summary(rows[:math.ceil(.01*len(rows))]),
+                above_500ms=sum(r[0]>.5 for r in rows))
+
+
+async def exercise(process, count, rounds, mapping, combat):
+    samples=[]
     clients = []
     latencies = []
     seen = set()
@@ -57,7 +84,7 @@ async def exercise(process, count, rounds):
         r,w = await asyncio.open_connection('127.0.0.1',PORT)
         w.write(struct.pack('<BBB48siBBBB',59,5,6,f'Mass{index}'.encode(),920000000+index,0,0,0,0))
         actor,x,y = await receive(r)
-        if (x,y)!=(25+index%40*50,40+index//40*80):
+        if not combat and (x,y)!=(25+index%40*50,40+index//40*80):
             raise ValueError('unexpected spawn')
         clients.append((r,w,actor,x,y))
 
@@ -71,7 +98,9 @@ async def exercise(process, count, rounds):
             offset = 4-abs((step+5)%16-8)
             if (nx,ny)!=(x+offset,y):
                 raise ValueError('unexpected movement')
-            latencies.append((clock()-start)*1000)
+            end=clock()
+            samples.append((actor,step+1,start,end))
+            latencies.append((end-start)*1000)
 
     start = sample(process)
     await asyncio.sleep(3)
@@ -81,7 +110,11 @@ async def exercise(process, count, rounds):
     if len({c[2] for c in clients})!=count:
         raise ValueError('duplicate session')
     active = sample(process)
-    await asyncio.gather(*(move(i,p,active[0]) for i,p in enumerate(clients)))
+    if combat:
+        from mass_combat import battle
+        results = await battle(clients)
+    else:
+        await asyncio.gather(*(move(i,p,active[0]) for i,p in enumerate(clients)))
     end = sample(process)
     # Half-close sends first and consume any queued server notifications through EOF.
     async def disconnect(peer):
@@ -97,8 +130,11 @@ async def exercise(process, count, rounds):
     post = sample(process)
     await asyncio.sleep(3)
     settled = sample(process)
+    if combat:
+        return dict(logins=len(clients),login=interval(idle,active),combat=interval(active,end),
+                    disconnect=interval(end,drained),post_disconnect=interval(post,settled),**results)
     latencies.sort()
-    return dict(idle=interval(start,idle),login=interval(idle,active),movement=interval(active,end),
+    return dict(timing=breakdown(samples,mapping),idle=interval(start,idle),login=interval(idle,active),movement=interval(active,end),
                 disconnect=interval(end,drained),post_disconnect=interval(post,settled),logins=len(clients),unique_monster_enter=len(seen),
                 validated_moves=len(latencies),rounds=rounds,
                 rtt_ms={str(p):round(latencies[math.ceil(len(latencies)*p/100)-1],2) for p in (50,95,99,100)})
@@ -108,10 +144,13 @@ def run(args):
     with socket.socket() as sock:
         sock.bind(('127.0.0.1',PORT))
     log = BUILD/'mass-server.log'
+    tag = 'Local' + chr(92) + 'GMSEV-' + uuid.uuid4().hex
+    mapping=mmap.mmap(-1,120000*32,tagname=tag)
     started = clock()
     with log.open('wb') as output:
         child = subprocess.Popen([BUILD/'server.exe'],cwd=ROOT/'TP_2023192003/TP_2023192003',
-            env=dict(os.environ,GMSEV_MONSTER_COUNT=str(args.monsters)),stdout=output,
+            env=dict(os.environ, GMSEV_PROBE=tag, GMSEV_LEGACY_WORKERS=str(int(args.legacy_workers)), GMSEV_MASS_COMBAT=str(int(args.combat)),
+                     GMSEV_MONSTER_COUNT=str(args.monsters)),stdout=output,
             stderr=subprocess.STDOUT,creationflags=subprocess.CREATE_NO_WINDOW)
         try:
             process = psutil.Process(child.pid)
@@ -122,18 +161,19 @@ def run(args):
             ready_ms = round((clock()-started)*1000)
             if f'Monsters={args.monsters} '.encode() not in log.read_bytes():
                 raise RuntimeError('unexpected monster count')
-            result = asyncio.run(asyncio.wait_for(exercise(process,args.clients,args.rounds),120))
-            result.update(route='horizontal +/-4, 2 requests/s target',monsters=args.monsters,ready_ms=ready_ms,logical_cpus=os.cpu_count())
+            result = asyncio.run(asyncio.wait_for(exercise(process,args.clients,args.rounds,mapping,args.combat),120))
+            result.update(route='distributed PvE' if args.combat else 'horizontal +/-4, 2 requests/s target',monsters=args.monsters,ready_ms=ready_ms,logical_cpus=os.cpu_count())
             logs=log.read_bytes()
             samples=[int(v) for v in re.findall(rb'\[MASS\] active=(\d+)',logs)]
             if not samples or samples[-1]!=0 or (args.monsters==200000 and not max(samples)):
                 raise RuntimeError(f'check sampled active counts: {samples}')
-            result.update(active_samples_1s=samples,completion_errors=logs.count(b'Completion failed'))
+            result.update(spawn_seed=129,workers=int(logs.split(b"[MASS] workers=")[1].split()[0]),active_samples_1s=samples,completion_errors=logs.count(b'Completion failed'))
             print(json.dumps(result,indent=2))
         finally:
             if child.poll() is None:
                 child.kill()
             child.wait()
+            mapping.close()
 
 
 if __name__=='__main__':
@@ -141,7 +181,11 @@ if __name__=='__main__':
     parser.add_argument('--clients',type=int,default=1000)
     parser.add_argument('--rounds',type=int,default=30)
     parser.add_argument('--monsters',type=int,default=200000)
+    parser.add_argument('--combat',action='store_true')
+    parser.add_argument('--legacy-workers',action='store_true')
     args=parser.parse_args()
+    if args.combat and args.monsters!=200000:
+        parser.error('combat requires the full 200000-monster population')
     if not (1<=args.clients<=1000 and 1<=args.rounds<=120 and 0<=args.monsters<=200000):
         parser.error('clients 1..1000, rounds 1..120, monsters 0..200000')
     run(args)

@@ -28,7 +28,7 @@ main → AcceptEx 요청 → 완료큐 → workerThread(OP_ACCEPT)
 
 ## 1. 준비와 접속
 
-main은 DB와 월드를 초기화하고 WSAStartup → WSASocket(WSA_FLAG_OVERLAPPED) → bind/listen을 수행한다. CreateIoCompletionPort로 큐를 만들고 서버 소켓을 연결한다. AcceptEx로 접속 대기를 요청한다. worker 수는 현재 hardware_concurrency×2로 설정되어 있다. 이것이 성능 최적값이라는 보장은 아니다.
+main은 DB와 월드를 초기화하고 WSAStartup → WSASocket(WSA_FLAG_OVERLAPPED) → bind/listen을 수행한다. CreateIoCompletionPort로 큐를 만들고 서버 소켓을 연결한다. AcceptEx로 접속 대기를 요청한다. 월드 잠금에 몰리는 스레드를 줄이기 위해 IOCP 워커를 4개로 설정한다. 월드 트랜잭션과 Sleep/Wake는 유지한다. 공격 및 처치마다 발생하던 콘솔 강제 출력은 제거했다. 동기 DB 지연이 큰 환경은 별도 검증이 필요하다. [#129 계측](../specs/combat-latency.md)
 
 접속 완료 OP_ACCEPT에서 GAMESESSION을 만들고, 접속 소켓을 세션 ID completion key로 IOCP에 연결한다. registerRecv로 첫 수신을 요청하고 다음 접속을 위해 AcceptEx를 다시 건다.
 
